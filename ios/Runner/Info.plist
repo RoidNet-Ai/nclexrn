@@ -6,15 +6,15 @@
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
-	<key>CFBundleDisplayName</key>
-	<string>Detrancnh</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
-	<key>CFBundleDisplayName</key><string>NCLEX-RN Prep</string><key>CFBundleName</key>
+	<key>CFBundleDisplayName</key>
+	<string>NCLEX-RN Prep</string>
+	<key>CFBundleName</key>
 	<string>nclexrn</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
