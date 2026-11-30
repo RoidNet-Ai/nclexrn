@@ -99,3 +99,45 @@ void main() {
     });
   }
 }
+
+// R&D batch: teaching points and Next-Gen multiple-response banks.
+void mrAndTeachTests() {
+  test('teaching points align with the bank in every locale', () {
+    expect(teachEn.length, bankEn.length);
+    expect(teachAr.length, bankAr.length);
+    for (final t in [...teachEn, ...teachAr]) {
+      expect(t.trim(), isNotEmpty);
+    }
+  });
+
+  test('multiple-response banks are index-aligned and well-formed', () {
+    expect(bankMrAr.length, bankMrEn.length);
+    for (var i = 0; i < bankMrEn.length; i++) {
+      final en = bankMrEn[i];
+      final ar = bankMrAr[i];
+      expect(ar.topic, en.topic, reason: 'mr #$i topic');
+      expect(ar.answers, en.answers, reason: 'mr #$i answers');
+      expect(ar.choices.length, en.choices.length, reason: 'mr #$i choices');
+      for (final b in [en, ar]) {
+        expect(b.expl.length, b.choices.length, reason: 'mr #$i expl');
+        expect(b.answers.length, greaterThanOrEqualTo(2), reason: 'mr #$i >=2 answers');
+        for (final a in b.answers) {
+          expect(a, inInclusiveRange(0, b.choices.length - 1), reason: 'mr #$i answer range');
+        }
+        expect(b.teach.trim(), isNotEmpty, reason: 'mr #$i teach');
+        expect(b.choices.every((c) => c.trim().isNotEmpty), isTrue);
+      }
+    }
+  });
+
+  test('mrScore partial credit: +/- floored at zero, normalized', () {
+    expect(mrScore({0, 1, 2}, [0, 1, 2]), 1.0);
+    expect(mrScore({}, [0, 1, 2]), 0);
+    expect(mrScore({3, 4}, [0, 1, 2]), 0);
+    expect(mrScore({0, 3}, [0, 1]), 0); // 1 hit, 1 miss -> floor 0
+    expect(mrScore({0, 1}, [0, 1, 2]), closeTo(2 / 3, 1e-9));
+    expect(mrScore({0, 1, 3}, [0, 1, 2]), closeTo(1 / 3, 1e-9));
+  });
+
+  mrAndTeachTests();
+}

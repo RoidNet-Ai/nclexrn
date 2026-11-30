@@ -469,3 +469,422 @@ const bankAr = <Q>[
         'طول الاختبار لا يدل على نجاح أو رسوب.']),
 ];
 
+
+/// One-line teaching point per bank question, index-aligned with [bankEn].
+/// Facts from the same official sources cited at the top of this file.
+const teachEn = <String>[
+  'Airborne infections like measles need an airborne infection isolation room (AIIR).',
+  'Airborne Precautions call for a fit-tested N95 or higher respirator.',
+  'Alcohol rub does not kill C. diff spores - wash with soap and water.',
+  'Seasonal influenza: Droplet Precautions and a surgical mask.',
+  'Normal adult resting pulse: 60 to 100 beats per minute.',
+  'Normal adult breathing at rest: 12 to 20 breaths per minute.',
+  'Normal SpO2 is 95 to 100 percent; low 90s and below is abnormal.',
+  'In adults, fever usually starts above 100.4 F (38 C).',
+  'The Glasgow Coma Scale runs 3 to 15; 15 is fully alert.',
+  'Antidote pair to memorize: heparin - protamine sulfate.',
+  'Antidote pair to memorize: warfarin - vitamin K.',
+  'Usual warfarin target: INR 2.0 to 3.0 for most indications.',
+  'Opioid overdose with slow breathing: give naloxone.',
+  'Acetaminophen overdose: give acetylcysteine.',
+  'Five rights: right patient, drug, dose, route, time.',
+  'Conscious with low glucose: 15 g fast carbohydrate, recheck in 15 minutes.',
+  'Anaphylaxis first-line: intramuscular epinephrine in the outer thigh.',
+  'Stroke screen F.A.S.T.: Face, Arm, Speech, Time to call 911.',
+  'Reposition clients at risk for pressure injury at least every 2 hours.',
+  'Hyperkalemia can trigger arrhythmias - watch the ECG for peaked T waves.',
+  'NCLEX-RN length: 85 to 150 items within five hours.',
+  'The five-hour NCLEX limit includes the tutorial and all breaks.',
+  'Minimum-length exam: 3 case studies of 6 items, 18 clinical judgment items.',
+  'The NCSBN Clinical Judgment Measurement Model has six steps.',
+  'Management of Care is the largest test-plan slice: 15 to 21 percent.',
+  'Pharmacological and Parenteral Therapies: 13 to 19 percent of the plan.',
+  'No fixed percentage passes the NCLEX - the computer judges ability against the passing standard.',
+];
+
+/// Arabic teaching points, index-aligned with [bankAr].
+const teachAr = <String>[
+  'العدوى المحمولة جواً مثل الحصبة تحتاج غرفة عزل خاصة بالعدوى الجوية.',
+  'احتياطات العدوى الجوية تتطلب كمامة N95 مُختبرة الملاءمة أو أعلى.',
+  'المعقم الكحولي لا يقتل أبواغ المطثية العسيرة - اغسل يديك بالماء والصابون.',
+  'الإنفلونزا الموسمية: احتياطات الرذاذ مع كمامة جراحية.',
+  'نبض البالغ الطبيعي في الراحة: 60 إلى 100 نبضة في الدقيقة.',
+  'تنفس البالغ الطبيعي في الراحة: 12 إلى 20 نفساً في الدقيقة.',
+  'تشبع الأكسجين الطبيعي 95 إلى 100 بالمئة؛ ما دون ذلك غير طبيعي.',
+  'عند البالغين، تبدأ الحمى عادة فوق 38 درجة مئوية (100.4 فهرنهايت).',
+  'مقياس غلاسكو للغيبوبة يتراوح من 3 إلى 15؛ و15 يعني يقظة كاملة.',
+  'زوج ترياق للحفظ: الهيبارين - بروتامين سلفات.',
+  'زوج ترياق للحفظ: الوارفارين - فيتامين K.',
+  'هدف الوارفارين المعتاد: INR من 2.0 إلى 3.0 لمعظم الاستخدامات.',
+  'جرعة زائدة من الأفيون مع تنفس بطيء: أعطِ النالوكسون.',
+  'جرعة زائدة من الباراسيتامول: أعطِ الأسيتيل سيستئين.',
+  'الحقوق الخمسة: المريض والدواء والجرعة والطريق والوقت الصحيحة.',
+  'واعٍ مع سكر منخفض: 15 غرام كربوهيدرات سريعة ثم أعد القياس بعد 15 دقيقة.',
+  'الخط الأول للتأق: إبينفرين عضلي في الفخذ الأمامي الجانبي.',
+  'فحص السكتة F.A.S.T.: الوجه، الذراع، الكلام، الوقت للاتصال بالطوارئ.',
+  'أعد تقليب المرضى المعرضين لقرح الضغط كل ساعتين على الأقل.',
+  'فرط بوتاسيوم الدم قد يسبب اضطراب نظم - راقب موجات T المدببة في تخطيط القلب.',
+  'عدد أسئلة NCLEX-RN: من 85 إلى 150 سؤالاً خلال خمس ساعات.',
+  'حد الخمس ساعات يشمل المقدمة وكل الاستراحات.',
+  'الاختبار الأدنى: 3 دراسات حالة × 6 أسئلة = 18 سؤال حكم سريري.',
+  'نموذج قياس الحكم السريري من NCSBN يتكون من ست خطوات.',
+  'إدارة الرعاية هي أكبر حصة في خطة الاختبار: 15 إلى 21 بالمئة.',
+  'العلاجات الدوائية والحقنية: 13 إلى 19 بالمئة من الخطة.',
+  'لا توجد نسبة ثابتة للنجاح - الحاسوب يقدّر القدرة مقابل معيار النجاح.',
+];
+
+String teachOf(String locale, int index) =>
+    (locale == 'ar' ? teachAr : teachEn)[index];
+
+/// Next-Gen style multiple-response items (select all that apply), EN.
+/// Original questions; facts from the same official sources cited above.
+const bankMrEn = <Qmr>[
+  Qmr('sf',
+      'A client has diarrhea from Clostridioides difficile infection. Which actions are appropriate? Select all that apply.',
+      [
+        'Wash hands with soap and water after care',
+        'Use alcohol-based hand rub as the only hand hygiene',
+        'Wear gloves when caring for the client',
+        'Wear a gown when clothing may touch the client or surfaces',
+        'Share the blood pressure cuff with the next client without cleaning'
+      ],
+      [0, 2, 3],
+      [
+        'Correct. Soap and water physically removes C. diff spores.',
+        'Alcohol rub does not kill C. diff spores.',
+        'Correct. Gloves are part of Contact Precautions for C. diff.',
+        'Correct. A gown protects clothing during care.',
+        'Shared equipment must be cleaned before another client uses it.'
+      ],
+      'C. diff = Contact Precautions: soap-and-water hand hygiene, gloves, gown, dedicated or cleaned equipment.'),
+  Qmr('sf',
+      'Which infections call for Airborne Precautions with a fit-tested N95 respirator? Select all that apply.',
+      [
+        'Tuberculosis',
+        'Measles',
+        'Seasonal influenza',
+        'Clostridioides difficile diarrhea',
+        'Norovirus gastroenteritis'
+      ],
+      [0, 1],
+      [
+        'Correct. Tuberculosis is airborne - N95 or higher.',
+        'Correct. Measles is airborne - AIIR and N95.',
+        'Influenza is droplet - surgical mask, not airborne.',
+        'C. diff spreads by contact, not air.',
+        'Norovirus spreads by contact.'
+      ],
+      'Airborne: TB and measles. Droplet: influenza. Contact: C. diff and norovirus.'),
+  Qmr('ba',
+      'Which findings are within the usual normal range for a resting adult? Select all that apply.',
+      [
+        'Heart rate 76 beats per minute',
+        'Respiratory rate 16 breaths per minute',
+        'Oxygen saturation 98 percent',
+        'Temperature 101.5 F (38.6 C)',
+        'Oxygen saturation 89 percent'
+      ],
+      [0, 1, 2],
+      [
+        'Correct. 60 to 100 beats per minute is normal.',
+        'Correct. 12 to 20 breaths per minute is normal.',
+        'Correct. 95 to 100 percent is normal.',
+        'Above 100.4 F (38 C) is fever.',
+        '89 percent is low and needs prompt assessment.'
+      ],
+      'Normal vitals: pulse 60-100, respirations 12-20, SpO2 95-100%, fever above 100.4 F.'),
+  Qmr('pa',
+      'A conscious client has a blood glucose of 61 mg/dL. Which are fast carbohydrates that fit the 15-15 rule? Select all that apply.',
+      [
+        'Glucose tablets (per package dose)',
+        '4 ounces (half a cup) of fruit juice',
+        'Regular, not diet, soda',
+        'Diet soda',
+        'A handful of cheese cubes'
+      ],
+      [0, 1, 2],
+      [
+        'Correct. Glucose tablets are a measured fast carbohydrate.',
+        'Correct. Juice is a standard 15 g option.',
+        'Correct. Regular soda contains sugar; diet soda does not.',
+        'Diet soda has no sugar to raise glucose.',
+        'Cheese is fat and protein - too slow for hypoglycemia.'
+      ],
+      '15-15 rule: 15 g fast carbohydrate, wait 15 minutes, recheck.'),
+  Qmr('pa', 'Which are warning signs of stroke? Select all that apply.',
+      [
+        'Sudden numbness of the face, arm or leg, especially on one side',
+        'Sudden confusion or trouble speaking',
+        'Sudden trouble seeing in one or both eyes',
+        'Sudden severe headache with no known cause',
+        'Gradual joint stiffness over several months'
+      ],
+      [0, 1, 2, 3],
+      [
+        'Correct. One-sided numbness is a classic sign.',
+        'Correct. Trouble speaking is part of F.A.S.T.',
+        'Correct. Sudden vision change is a stroke sign.',
+        'Correct. Sudden severe headache can signal stroke.',
+        'Gradual stiffness is not a stroke warning sign.'
+      ],
+      'Stroke signs come on suddenly: face, arm, speech, vision, walking, severe headache - call 911.'),
+  Qmr('ph', 'Which antidote statements are correct? Select all that apply.',
+      [
+        'Vitamin K reverses warfarin',
+        'Protamine sulfate reverses heparin',
+        'Naloxone reverses opioid respiratory depression',
+        'Acetylcysteine treats acetaminophen overdose',
+        'Flumazenil reverses heparin'
+      ],
+      [0, 1, 2, 3],
+      [
+        'Correct pair: warfarin - vitamin K.',
+        'Correct pair: heparin - protamine.',
+        'Correct. Naloxone reverses opioids.',
+        'Correct pair: acetaminophen - acetylcysteine.',
+        'Flumazenil is for benzodiazepines, not heparin.'
+      ],
+      'Antidote pairs: warfarin-vitamin K, heparin-protamine, opioid-naloxone, acetaminophen-acetylcysteine.'),
+  Qmr('ph',
+      'Which belong to the five rights of medication administration? Select all that apply.',
+      ['Right patient', 'Right drug', 'Right dose', 'Right route', 'Right price'],
+      [0, 1, 2, 3],
+      [
+        'Right patient is one of the five rights.',
+        'Right drug is one of the five rights.',
+        'Right dose is one of the five rights.',
+        'Right route is one; right time is the fifth.',
+        'Price is not one of the five rights.'
+      ],
+      'Five rights: patient, drug, dose, route, time.'),
+  Qmr('ph', 'A potassium result is 6.8 mEq/L. Which statements are correct? Select all that apply.',
+      [
+        'This value is abnormally high',
+        'Peaked T waves can appear on the ECG',
+        'Cardiac monitoring is appropriate',
+        'A prominent U wave is the hallmark of high potassium',
+        'High potassium has no effect on the heart'
+      ],
+      [0, 1, 2],
+      [
+        'Correct. 6.8 mEq/L is severe hyperkalemia territory.',
+        'Correct. Peaked T waves are a classic sign.',
+        'Correct. Severe hyperkalemia can cause arrhythmias - monitor.',
+        'U waves point to low potassium, not high.',
+        'Hyperkalemia is dangerous precisely because of cardiac effects.'
+      ],
+      'Hyperkalemia: peaked T waves, arrhythmia risk, cardiac monitoring.'),
+  Qmr('ex', 'Which statements about the real NCLEX-RN are true? Select all that apply.',
+      [
+        'It is a computerized adaptive test',
+        'Candidates answer between 85 and 150 items',
+        'There is no fixed percentage of correct answers needed to pass',
+        'Every candidate receives the same set of items',
+        'It includes clinical judgment case studies'
+      ],
+      [0, 1, 2, 4],
+      [
+        'Correct. The exam adapts to the candidate.',
+        'Correct. 85 minimum, 150 maximum.',
+        'Correct. Passing is judged against the passing standard, not a percentage.',
+        'Each candidate gets a different, adaptive set.',
+        'Correct. Case studies measure clinical judgment.'
+      ],
+      'The NCLEX is adaptive: variable length, no percentage pass mark, case studies included.'),
+  Qmr('pa',
+      'A client develops hives, wheezing and hypotension after an injection. Which are appropriate first-line steps? Select all that apply.',
+      [
+        'Give epinephrine intramuscularly into the anterolateral thigh',
+        'Start with oral diphenhydramine and observe overnight',
+        'Call for emergency help',
+        'Give an oral corticosteroid as the only treatment',
+        'Document the reaction before treating it'
+      ],
+      [0, 2],
+      [
+        'Correct. IM epinephrine is first-line for anaphylaxis.',
+        'Antihistamines alone do not treat airway or circulation collapse.',
+        'Correct. Anaphylaxis is an emergency - activate help.',
+        'Steroids act too slowly to be first-line.',
+        'Document after treatment, never before.'
+      ],
+      'Anaphylaxis: IM epinephrine first, call for help - antihistamines and steroids are adjuncts only.'),
+];
+
+/// Arabic multiple-response items, index-aligned with [bankMrEn].
+const bankMrAr = <Qmr>[
+  Qmr('sf',
+      'مريض مصاب بإسهال بسبب المطثية العسيرة. ما الإجراءات المناسبة؟ اختر كل ما ينطبق.',
+      [
+        'غسل اليدين بالماء والصابون بعد الرعاية',
+        'استخدام المعقم الكحولي كوسيلة وحيدة لتعقيم اليدين',
+        'لبس القفازات عند رعاية المريض',
+        'لبس رداء عازل عند احتمال ملامسة الملابس للمريض أو الأسطح',
+        'مشاركة جهاز قياس الضغط مع المريض التالي دون تنظيف'
+      ],
+      [0, 2, 3],
+      [
+        'صحيح. الماء والصابون يزيلان أبواغ المطثية العسيرة فعلياً.',
+        'المعقم الكحولي لا يقتل أبواغ المطثية العسيرة.',
+        'صحيح. القفازات جزء من احتياطات الملامسة.',
+        'صحيح. الرداء يحمي الملابس أثناء الرعاية.',
+        'يجب تنظيف الأجهزة المشتركة قبل استخدامها مع مريض آخر.'
+      ],
+      'المطثية العسيرة = احتياطات ملامسة: غسل بالماء والصابون، قفازات، رداء، أجهزة مخصصة أو منظفة.'),
+  Qmr('sf',
+      'أي العداوى تتطلب احتياطات العدوى المحمولة جواً مع كمامة N95 مُختبرة الملاءمة؟ اختر كل ما ينطبق.',
+      [
+        'السل',
+        'الحصبة',
+        'الإنفلونزا الموسمية',
+        'إسهال المطثية العسيرة',
+        'التهاب المعدة والأمعاء بالنوروفيروس'
+      ],
+      [0, 1],
+      [
+        'صحيح. السل محمول جواً - N95 أو أعلى.',
+        'صحيح. الحصبة محمولة جواً - غرفة عزل وN95.',
+        'الإنفلونزا تنتقل بالرذاذ - كمامة جراحية وليست جوية.',
+        'المطثية العسيرة تنتقل بالملامسة لا بالهواء.',
+        'النوروفيروس ينتقل بالملامسة.'
+      ],
+      'جوية: السل والحصبة. رذاذية: الإنفلونزا. ملامسة: المطثية العسيرة والنوروفيروس.'),
+  Qmr('ba',
+      'أي القراءات ضمن المعدل الطبيعي المعتاد لبالغ في راحة؟ اختر كل ما ينطبق.',
+      [
+        'نبض 76 نبضة في الدقيقة',
+        'تنفس 16 نفساً في الدقيقة',
+        'تشبع أكسجين 98 بالمئة',
+        'حرارة 38.6 درجة مئوية (101.5 فهرنهايت)',
+        'تشبع أكسجين 89 بالمئة'
+      ],
+      [0, 1, 2],
+      [
+        'صحيح. 60 إلى 100 نبضة طبيعي.',
+        'صحيح. 12 إلى 20 نفساً طبيعي.',
+        'صحيح. 95 إلى 100 بالمئة طبيعي.',
+        'فوق 38 درجة مئوية (100.4 فهرنهايت) حمى.',
+        '89 بالمئة منخفض ويحتاج تقييماً فورياً.'
+      ],
+      'العلامات الطبيعية: نبض 60-100، تنفس 12-20، تشبع أكسجين 95-100%، والحمى فوق 38 درجة.'),
+  Qmr('pa',
+      'مريض واعٍ وسكر دمه 61 ملغ/دل. أيها كربوهيدرات سريعة تناسب قاعدة 15-15؟ اختر كل ما ينطبق.',
+      [
+        'أقراص الغلوكوز (حسب جرعة العبوة)',
+        'نصف كوب (4 أونصات) من عصير الفاكهة',
+        'مشروب غازي عادي وليس دايت',
+        'مشروب غازي دايت',
+        'حفنة من مكعبات الجبن'
+      ],
+      [0, 1, 2],
+      [
+        'صحيح. أقراص الغلوكوز كربوهيدرات سريعة مقيسة.',
+        'صحيح. العصير خيار قياسي بـ15 غراماً.',
+        'صحيح. المشروب العادي يحتوي سكراً؛ الدايت لا يحتوي.',
+        'الدايت لا يحتوي سكراً لرفع الغلوكوز.',
+        'الجبن دهن وبروتين - بطيء جداً لهبوط السكر.'
+      ],
+      'قاعدة 15-15: 15 غرام كربوهيدرات سريعة، انتظر 15 دقيقة، أعد القياس.'),
+  Qmr('pa', 'أيها من علامات السكتة الدماغية التحذيرية؟ اختر كل ما ينطبق.',
+      [
+        'خدر مفاجئ في الوجه أو الذراع أو الساق خاصة في جهة واحدة',
+        'تشوش مفاجئ أو صعوبة في الكلام',
+        'صعوبة مفاجئة في الرؤية بإحدى العينين أو كلتيهما',
+        'صداع شديد مفاجئ دون سبب معروف',
+        'تيبس مفاصل تدريجي على مدى أشهر'
+      ],
+      [0, 1, 2, 3],
+      [
+        'صحيح. الخدر في جهة واحدة علامة كلاسيكية.',
+        'صحيح. صعوبة الكلام جزء من F.A.S.T.',
+        'صحيح. تغير الرؤية المفاجئ علامة سكتة.',
+        'صحيح. الصداع الشديد المفاجئ قد ينذر بسكتة.',
+        'التيبس التدريجي ليس من علامات السكتة.'
+      ],
+      'علامات السكتة تأتي فجأة: وجه، ذراع، كلام، رؤية، مشي، صداع شديد - اتصل بالطوارئ.'),
+  Qmr('ph', 'أي عبارات الترياق صحيحة؟ اختر كل ما ينطبق.',
+      [
+        'فيتامين K يعكس مفعول الوارفارين',
+        'بروتامين سلفات يعكس مفعول الهيبارين',
+        'النالوكسون يعكس تثبيط التنفس بالأفيون',
+        'الأسيتيل سيستئين يعالج جرعة الباراسيتامول الزائدة',
+        'الفلومازينيل يعكس مفعول الهيبارين'
+      ],
+      [0, 1, 2, 3],
+      [
+        'زوج صحيح: وارفارين - فيتامين K.',
+        'زوج صحيح: هيبارين - بروتامين.',
+        'صحيح. النالوكسون يعكس الأفيون.',
+        'زوج صحيح: باراسيتامول - أسيتيل سيستئين.',
+        'الفلومازينيل للبنزوديازيبينات لا للهيبارين.'
+      ],
+      'أزواج الترياق: وارفارين-فيتامين K، هيبارين-بروتامين، أفيون-نالوكسون، باراسيتامول-أسيتيل سيستئين.'),
+  Qmr('ph', 'أيها ينتمي إلى الحقوق الخمسة لإعطاء الدواء؟ اختر كل ما ينطبق.',
+      ['المريض الصحيح', 'الدواء الصحيح', 'الجرعة الصحيحة', 'الطريق الصحيح', 'السعر الصحيح'],
+      [0, 1, 2, 3],
+      [
+        'المريض الصحيح من الحقوق الخمس.',
+        'الدواء الصحيح من الحقوق الخمس.',
+        'الجرعة الصحيحة من الحقوق الخمس.',
+        'الطريق الصحيح منها؛ والوقت الصحيح هو الخامس.',
+        'السعر ليس من الحقوق الخمس.'
+      ],
+      'الحقوق الخمسة: المريض، الدواء، الجرعة، الطريق، الوقت.'),
+  Qmr('ph', 'نتيجة بوتاسيوم 6.8 مكافئ/لتر. أي العبارات صحيحة؟ اختر كل ما ينطبق.',
+      [
+        'هذه القيمة مرتفعة بشكل غير طبيعي',
+        'قد تظهر موجات T مدببة في تخطيط القلب',
+        'مراقبة القلب مناسبة',
+        'موجة U البارزة هي سمة ارتفاع البوتاسيوم',
+        'ارتفاع البوتاسيوم لا يؤثر في القلب'
+      ],
+      [0, 1, 2],
+      [
+        'صحيح. 6.8 مكافئ/لتر في نطاق فرط البوتاسيوم الشديد.',
+        'صحيح. موجات T المدببة علامة كلاسيكية.',
+        'صحيح. فرط البوتاسيوم الشديد قد يسبب اضطراب نظم - راقب.',
+        'موجات U تشير إلى انخفاض البوتاسيوم لا ارتفاعه.',
+        'خطورة فرط البوتاسيوم تحديداً بسبب آثاره القلبية.'
+      ],
+      'فرط بوتاسيوم الدم: موجات T مدببة، خطر اضطراب النظم، مراقبة قلبية.'),
+  Qmr('ex', 'أي العبارات عن اختبار NCLEX-RN الحقيقي صحيحة؟ اختر كل ما ينطبق.',
+      [
+        'هو اختبار تكيفي محوسب',
+        'يجيب المرشحون عن 85 إلى 150 سؤالاً',
+        'لا توجد نسبة ثابتة من الإجابات الصحيحة للنجاح',
+        'يحصل كل مرشح على مجموعة الأسئلة نفسها',
+        'يتضمن دراسات حالة للحكم السريري'
+      ],
+      [0, 1, 2, 4],
+      [
+        'صحيح. الاختبار يتكيف مع المرشح.',
+        'صحيح. 85 كحد أدنى و150 كحد أقصى.',
+        'صحيح. النجاح يقاس بمعيار النجاح لا بنسبة مئوية.',
+        'كل مرشح يحصل على مجموعة تكيفية مختلفة.',
+        'صحيح. دراسات الحالة تقيس الحكم السريري.'
+      ],
+      'الاختبار تكيفي: طول متغير، لا نسبة نجاح ثابتة، ويتضمن دراسات حالة.'),
+  Qmr('pa',
+      'مريض أصيب بشرى وأزيز وهبوط ضغط بعد حقنة. ما خطوات الخط الأول المناسبة؟ اختر كل ما ينطبق.',
+      [
+        'إعطاء إبينفرين عضلي في الفخذ الأمامي الجانبي',
+        'البدء بمضاد هيستامين فموي والمراقبة طوال الليل',
+        'طلب المساعدة الطارئة',
+        'إعطاء كورتيكوستيرويد فموي كعلاج وحيد',
+        'توثيق التفاعل قبل علاجه'
+      ],
+      [0, 2],
+      [
+        'صحيح. الإبينفرين العضلي هو الخط الأول للتأق.',
+        'مضادات الهيستامين وحدها لا تعالج انهيار المجرى الهوائي أو الدورة الدموية.',
+        'صحيح. التأق حالة طارئة - اطلب المساعدة.',
+        'الستيرويدات بطيئة جداً لتكون خطاً أول.',
+        'وثّق بعد العلاج وليس قبله أبداً.'
+      ],
+      'التأق: إبينفرين عضلي أولاً واطلب المساعدة - مضادات الهيستامين والستيرويدات إضافية فقط.'),
+];
+
+List<Qmr> mrBankFor(String locale) => switch (locale) {
+      'ar' => bankMrAr,
+      _ => bankMrEn,
+    };

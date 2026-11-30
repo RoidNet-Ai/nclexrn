@@ -24,8 +24,16 @@ class _HomePageState extends State<HomePage> {
   S get s => S(locale);
   bool get rtl => locale == 'ar';
   List<Q> get bank => bankFor(locale);
+  List<Qmr> get mrBank => mrBankFor(locale);
 
   List<Item> _items(Iterable<int> idx) => [for (final i in idx) Item(i, bank[i])];
+  List<Item> _mrItems(Iterable<int> idx) =>
+      [for (final i in idx) Item.multi(i, mrBank[i])];
+
+  List<int> _mrPool() => [
+        for (var i = 0; i < mrBank.length; i++)
+          if (topic == null || mrBank[i].topic == topic) i,
+      ]..shuffle();
 
   Future<void> _open(List<Item> items, QuizMode mode) async {
     if (items.isEmpty) return;
@@ -108,6 +116,12 @@ class _HomePageState extends State<HomePage> {
           icon: const Icon(Icons.play_arrow),
           label: Text(s.t('start')),
         ),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: () => _open(_mrItems(_mrPool()), QuizMode.practice),
+          icon: const Icon(Icons.checklist),
+          label: Text(s.t('nextgen')),
+        ),
         const SizedBox(height: 24),
         Card(
           child: Padding(
@@ -121,7 +135,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _exam() {
-    final n = min(AppConfig.examQuestions, bank.length);
+    final n = min(AppConfig.examQuestions, bank.length + mrBank.length);
     final last = widget.store.examLast;
     final best = widget.store.examBest;
     return ListView(
@@ -134,9 +148,29 @@ class _HomePageState extends State<HomePage> {
         if (last != null) Text('${s.t('last')}: $last%   ${s.t('best')}: $best%'),
         const SizedBox(height: 24),
         FilledButton.icon(
-          onPressed: () => _open(_items(_pool().take(n)), QuizMode.exam),
+          onPressed: () => _open(
+              ([..._items(_pool()), ..._mrItems(_mrPool())]..shuffle())
+                  .take(n)
+                  .toList(),
+              QuizMode.exam),
           icon: const Icon(Icons.timer),
           label: Text(s.t('start_exam')),
+        ),
+        const SizedBox(height: 16),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(s.t('exam_facts_title'),
+                    style: Theme.of(context).textTheme.titleSmall),
+                const SizedBox(height: 4),
+                Text(s.t('exam_facts'),
+                    style: Theme.of(context).textTheme.bodySmall),
+              ],
+            ),
+          ),
         ),
       ],
     );
@@ -144,19 +178,27 @@ class _HomePageState extends State<HomePage> {
 
   Widget _review() {
     final wrong = widget.store.wrong.where((i) => i < bank.length).toList();
+    final wrongMr = widget.store.wrong
+        .where((i) => i >= 1000 && i - 1000 < mrBank.length)
+        .map((i) => i - 1000)
+        .toList();
+    final total = wrong.length + wrongMr.length;
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
         Text(s.t('review_title'), style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 8),
-        Text(wrong.isEmpty
+        Text(total == 0
             ? s.t('review_empty')
-            : '${wrong.length} ${s.t('questions_count')}'),
+            : '$total ${s.t('questions_count')}'),
         const SizedBox(height: 24),
         FilledButton.icon(
-          onPressed: wrong.isEmpty
+          onPressed: total == 0
               ? null
-              : () => _open(_items(wrong..shuffle()), QuizMode.review),
+              : () => _open(
+                  ([..._items(wrong..shuffle()), ..._mrItems(wrongMr..shuffle())]
+                    ..shuffle()),
+                  QuizMode.review),
           icon: const Icon(Icons.replay),
           label: Text(s.t('start_review')),
         ),
@@ -166,6 +208,10 @@ class _HomePageState extends State<HomePage> {
 
   Widget _progress() {
     final theme = Theme.of(context);
+    final seenAll = topicKeys.fold<int>(0, (a, t) => a + widget.store.seen(t));
+    final okAll =
+        topicKeys.fold<int>(0, (a, t) => a + widget.store.correct(t));
+    final overall = seenAll == 0 ? null : (100 * okAll / seenAll).round();
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -173,6 +219,10 @@ class _HomePageState extends State<HomePage> {
         const SizedBox(height: 4),
         Text('${s.t('ready_at')} ${AppConfig.readyPercent}%',
             style: theme.textTheme.bodySmall),
+        const SizedBox(height: 16),
+        Text(
+            '${s.t('readiness_overall')}: ${overall == null ? s.t('not_started') : '$overall%'}',
+            style: theme.textTheme.titleMedium),
         const SizedBox(height: 16),
         for (final t in topicKeys) ...[
           Builder(builder: (_) {
@@ -194,6 +244,7 @@ class _HomePageState extends State<HomePage> {
             );
           }),
         ],
+        Text(s.t('readiness_note'), style: theme.textTheme.bodySmall),
       ],
     );
   }

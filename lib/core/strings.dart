@@ -39,6 +39,16 @@ class S {
     't_ph': 'Pharmacology',
     't_pa': 'Priority and emergencies',
     't_ex': 'The NCLEX-RN exam',
+    'nextgen': 'Next-Gen practice',
+    'mr_instruction': 'Select all that apply',
+    'submit': 'Submit',
+    'teach_point': 'Teaching point',
+    'mr_note': 'Multiple-response items use partial credit: +1 for each correct option picked, -1 for each wrong one, floored at zero. An app-defined take on the +/- rule NCSBN describes for Next-Gen items.',
+    'domain_report': 'Score by topic',
+    'exam_facts_title': 'The real NCLEX-RN (NCSBN, 2026 test plan)',
+    'exam_facts': 'A computerized adaptive test: 85 to 150 items in up to five hours, with no fixed percentage pass mark. Next-Gen items include case studies and multiple-response formats, scored with 0/1, +/- or rationale rules. Category shares: Management of Care 15-21%, Safety and Infection Prevention and Control 10-16%, Health Promotion and Maintenance 6-12%, Psychosocial Integrity 6-12%, Basic Care and Comfort 6-12%, Pharmacological and Parenteral Therapies 13-19%, Reduction of Risk Potential 9-15%, Physiological Adaptation 11-17%. This mock exam is a fixed-length practice quiz with an app-defined 70% target - it does not predict your real result.',
+    'readiness_overall': 'Overall estimate',
+    'readiness_note': 'App-defined estimate from your practice and mock results. It is not a prediction of your real exam result.',
   };
 
   static const _ar = {
@@ -77,6 +87,16 @@ class S {
     't_ph': 'الأدوية',
     't_pa': 'الأولويات والطوارئ',
     't_ex': 'اختبار NCLEX-RN',
+    'nextgen': 'تدريب الجيل الجديد',
+    'mr_instruction': 'اختر كل ما ينطبق',
+    'submit': 'إرسال',
+    'teach_point': 'نقطة تعليمية',
+    'mr_note': 'أسئلة الاختيار المتعدد تُحسب برصيد جزئي: +1 لكل خيار صحيح تختاره، -1 لكل خيار خاطئ، وبحد أدنى صفر. محاكاة خاصة بالتطبيق لقاعدة +/- التي تصفها NCSBN لأسئلة الجيل الجديد.',
+    'domain_report': 'النتيجة حسب الموضوع',
+    'exam_facts_title': 'اختبار NCLEX-RN الحقيقي (NCSBN، خطة 2026)',
+    'exam_facts': 'اختبار تكيفي محوسب: من 85 إلى 150 سؤالاً خلال خمس ساعات كحد أقصى، ولا توجد نسبة نجاح ثابتة. أسئلة الجيل الجديد تشمل دراسات حالة وصيغ اختيار متعدد، وتُحسب بقواعد 0/1 أو +/- أو المنطق. حصص الفئات: إدارة الرعاية 15-21%، السلامة ومكافحة العدوى 10-16%، تعزيز الصحة والمحافظة عليها 6-12%، السلامة النفسية الاجتماعية 6-12%، الرعاية والراحة الأساسية 6-12%، العلاجات الدوائية والحقنية 13-19%، خفض احتمالات المخاطر 9-15%، التكيف الفسيولوجي 11-17%. هذا الاختبار التجريبي تدريب بطول ثابت وهدف 70% خاص بالتطبيق - لا يتنبأ بنتيجتك الحقيقية.',
+    'readiness_overall': 'التقدير العام',
+    'readiness_note': 'تقدير خاص بالتطبيق من نتائج تدريبك واختباراتك التجريبية، وليس تنبؤاً بنتيجتك في الاختبار الحقيقي.',
   };
 
   static const _tables = {'en': _en, 'ar': _ar};

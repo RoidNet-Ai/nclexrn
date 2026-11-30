@@ -26,6 +26,6 @@ void main() {
     await tester.pumpWidget(NclexRnApp(store: await Store.open()));
     await tester.tap(find.text('Mock exam'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('70%'), findsOneWidget);
+    expect(find.textContaining('70%'), findsWidgets);
   });
 }
