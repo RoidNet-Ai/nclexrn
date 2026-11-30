@@ -15,6 +15,7 @@ class NclexRnApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
+        title: 'NCLEX-RN Prep',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           useMaterial3: true,
