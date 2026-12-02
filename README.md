@@ -1,9 +1,9 @@
 # NCLEX-RN Prep (com.roidnet.nclexrn)
 
 Original NCLEX-RN style practice questions for NCLEX-RN exam prep, English and
-Arabic UI. 27 single-answer questions with a rationale for every option, plus
-10 Next-Gen style multiple-response items (select all that apply) scored with
-partial credit. Mock exam of 25 mixed questions in 40 minutes with an
+Arabic UI. 124 original practice questions per language: 95 single-answer
+questions with a rationale for every option, plus 29 Next-Gen style
+multiple-response items (select all that apply) scored with partial credit. Mock exam of 25 mixed questions in 40 minutes with an
 app-defined 70% readiness target, mistakes review, and per-topic readiness bars
 with an overall estimate (labelled as app-defined, not a prediction).
 
