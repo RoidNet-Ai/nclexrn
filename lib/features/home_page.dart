@@ -8,6 +8,7 @@ import '../core/store.dart';
 import '../core/strings.dart';
 import 'quiz_page.dart';
 
+import 'settings/settings_page.dart';
 class HomePage extends StatefulWidget {
   const HomePage({super.key, required this.store});
   final Store store;
@@ -55,7 +56,15 @@ class _HomePageState extends State<HomePage> {
     return Directionality(
       textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
-        appBar: AppBar(title: Text(s.t('app_name'))),
+        appBar: AppBar(title: Text(s.t('app_name')),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const RoidnetSettingsPage())),
+          ),
+        ],
+      ),
         body: pages[tab],
         bottomNavigationBar: NavigationBar(
           selectedIndex: tab,
