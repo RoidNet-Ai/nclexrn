@@ -16,6 +16,13 @@ void main() {
         topicKeys.fold(0, (a, t) => a + FreeTier.freeCount(t)));
   });
 
+  test('free tier includes Next-Gen items in every topic', () {
+    for (final t in topicKeys) {
+      final open = FreeTier.openItemIds(t, pro: false, rewardedUnlocked: 0);
+      expect(open.any((id) => id >= 1000), isTrue, reason: t);
+    }
+  });
+
   test('locked items stay locked for non-pro, open for pro and rewarded', () {
     for (final t in topicKeys) {
       final ids = FreeTier.topicItemIds(t);

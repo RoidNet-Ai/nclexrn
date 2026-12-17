@@ -9,13 +9,28 @@ import '../questions.dart';
 class FreeTier {
   FreeTier._();
 
-  /// All item ids of a topic in bank order.
-  static List<int> topicItemIds(String topic) => [
-        for (var i = 0; i < bankEn.length; i++)
-          if (bankEn[i].topic == topic) i,
-        for (var i = 0; i < bankMrEn.length; i++)
-          if (bankMrEn[i].topic == topic) 1000 + i,
-      ];
+  /// All item ids of a topic, single-answer and Next-Gen interleaved in
+  /// proportion, so the free 35% includes Next-Gen items too (they sit at
+  /// the end of the bank and would otherwise all be locked).
+  static List<int> topicItemIds(String topic) {
+    final single = [
+      for (var i = 0; i < bankEn.length; i++)
+        if (bankEn[i].topic == topic) i,
+    ];
+    final mr = [
+      for (var i = 0; i < bankMrEn.length; i++)
+        if (bankMrEn[i].topic == topic) 1000 + i,
+    ];
+    final out = <int>[];
+    var a = 0, b = 0;
+    while (a < single.length || b < mr.length) {
+      final takeMr = b < mr.length &&
+          (a >= single.length ||
+              (b + 1) / (mr.length + 1) <= (a + 1) / (single.length + 1));
+      out.add(takeMr ? mr[b++] : single[a++]);
+    }
+    return out;
+  }
 
   static int topicTotal(String topic) => topicItemIds(topic).length;
 
