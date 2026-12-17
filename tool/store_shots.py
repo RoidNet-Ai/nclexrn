@@ -9,7 +9,7 @@ from PIL import Image, ImageDraw, ImageFont
 SRC, OUT = sys.argv[1], sys.argv[2]
 # (capture, en headline, ar headline)
 SHOTS = [
-    ("04-home.png", "Patient rounds\n199 questions, 68 free", "جولة المرضى\n199 سؤالًا، 68 مجانيًا"),
+    ("04-home.png", "Patient rounds\n728 questions, 252 free", "جولة المرضى\n728 سؤالًا، 252 مجانيًا"),
     ("09-quiz.png", "Tap a room\nquestions start", "اضغط الغرفة\nتبدأ الأسئلة"),
     ("10-rationale.png", "A reason for\nevery answer", "سبب واضح\nلكل إجابة"),
     ("02-paywall.png", "Pro opens\neverything", "Pro يفتح\nكل شيء"),
@@ -57,8 +57,8 @@ for lang in ("en", "ar"):
 # Feature graphic 1024x500 (Play) from home capture.
 home = os.path.join(SRC, "04-home.png")
 if os.path.exists(home):
-    for lang, text in [("en", "NCLEX RN Prep 2027\n199 questions, 68 free"),
-                       ("ar", "NCLEX RN Prep 2027\n199 سؤالًا، 68 مجانيًا")]:
+    for lang, text in [("en", "NCLEX RN Prep 2027\n728 questions, 252 free"),
+                       ("ar", "NCLEX RN Prep 2027\n728 سؤالًا، 252 مجانيًا")]:
         img = Image.new("RGB", (1024, 500), (7, 94, 99))
         d = ImageDraw.Draw(img)
         rtl = any("\u0600" <= c <= "\u06ff" for c in text)
