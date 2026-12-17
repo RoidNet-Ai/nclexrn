@@ -76,7 +76,7 @@ def main():
     adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
     time.sleep(6)
     shot("01-onboarding")
-    note("onboarding", wait_text("Practice like the real exam"))
+    note("onboarding", wait_text("Start your patient rounds"))
     tap_text("Skip")
     time.sleep(2)
     shot("02-paywall")
@@ -90,7 +90,7 @@ def main():
     time.sleep(2)
     shot("04-home")
     root = dump(); txt = all_text(root)
-    note("home-free-locked", "free of" in txt and "locked" in txt, txt[:200])
+    note("home-free-locked", "patient rounds" in txt and "Room 1" in txt and "locked" in txt, txt[:200])
     note("rewarded-entry-visible", "Watch a video" in txt)
     time.sleep(5)
     shot("05-home-banner")
@@ -134,6 +134,17 @@ def main():
     tap_xy(1000, 150); time.sleep(2); shot("11-settings")
     note("settings", wait_text("Settings"))
     adb("shell", "input", "keyevent", "4"); time.sleep(1)
+    # Locked/Pro entry from home opens paywall, close shows discount.
+    for _ in range(6):
+        if find(dump(), "See Pro plans"):
+            break
+        swipe_up()
+    if tap_text("See Pro plans", tries=2):
+        time.sleep(2); shot("11b-paywall-from-home")
+        note("paywall-from-home", wait_text("Open every question"))
+        tap_xy(70, 150); time.sleep(2)
+        note("discount-from-home", wait_text("One-time discount"))
+        tap_xy(70, 150); time.sleep(2)
     # App-open on return from background (>15s away).
     adb("shell", "input", "keyevent", "3"); time.sleep(18)
     adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")

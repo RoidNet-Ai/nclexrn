@@ -45,8 +45,8 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     final l = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final pages = [
-      (Icons.favorite, l.onboarding1Title, l.onboarding1Body),
-      (Icons.replay_circle_filled, l.onboarding2Title, l.onboarding2Body),
+      (Icons.medical_services, l.onboarding1Title, l.onboarding1Body),
+      (Icons.monitor_heart, l.onboarding2Title, l.onboarding2Body),
       (Icons.lock_open, l.onboarding3Title, l.onboarding3Body),
     ];
     return Scaffold(
@@ -69,13 +69,9 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        CircleAvatar(
-                          radius: 56,
-                          backgroundColor: scheme.primaryContainer,
-                          child: Icon(icon, size: 56, color: scheme.primary),
-                        ),
+                        ClinicalBadge(size: 170, icon: icon),
                         const SizedBox(height: 24),
-                        EcgLine(color: scheme.primary),
+                        EcgLine(color: scheme.secondary),
                         const SizedBox(height: 24),
                         Text(title,
                             style:

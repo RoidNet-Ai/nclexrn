@@ -81,7 +81,9 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          EcgLine(color: scheme.primary),
+          const Center(child: ClinicalBadge(size: 118)),
+          const SizedBox(height: 14),
+          EcgLine(color: scheme.secondary),
           const SizedBox(height: 12),
           Text(
             widget.discount ? l.discountTitle : l.paywallTitle,
@@ -124,7 +126,9 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
             for (final plan in sorted) ...[
               Card(
                 color: plan.kind == _selectedKind
-                    ? scheme.primaryContainer
+                    ? (widget.discount
+                        ? scheme.secondaryContainer
+                        : scheme.primaryContainer)
                     : null,
                 child: ListTile(
                   minTileHeight: 72,

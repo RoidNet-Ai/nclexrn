@@ -13,10 +13,14 @@ class AppConfig {
   static const bool isReligiousApp = false;
   static const String feedbackCollection = 'feedback';
 
-  /// Distinct clinical teal identity for this app.
-  static const Color seed = Color(0xFF0B7285);
-  static const Color accent = Color(0xFF20C997);
-  static const Color warm = Color(0xFFFFB020);
+  /// Distinct clinical identity: clean white, medical teal-green and a
+  /// warm coral pulse. Patient rounds, soft very-rounded cards, ECG motif.
+  static const Color seed = Color(0xFF0E7C7B);
+  static const Color deep = Color(0xFF075E63);
+  static const Color accent = Color(0xFFFF7A66);
+  static const Color warm = Color(0xFFFF7A66);
+  static const Color mint = Color(0xFFE9F7F5);
+  static const Color ink = Color(0xFF123B3C);
   static const String defaultLocale = 'en';
 
   // Monetization: 35% free per topic, capped at 100 open questions per

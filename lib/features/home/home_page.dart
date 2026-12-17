@@ -17,11 +17,11 @@ import '../../l10n/gen/app_localizations.dart';
 import '../quiz/quiz_page.dart';
 
 const _topicIcons = {
-  'sf': Icons.shield,
+  'sf': Icons.health_and_safety,
   'ba': Icons.monitor_heart,
   'ph': Icons.medication,
   'pa': Icons.emergency,
-  'ex': Icons.school,
+  'ex': Icons.assignment_turned_in,
 };
 
 /// Home shell content: Practice / Mock exam / Mistakes / Progress.
@@ -164,80 +164,121 @@ class _HomePageState extends ConsumerState<HomePage> {
     final pro = ref.watch(billingProvider).pro;
     final unlocks = ref.watch(rewardedUnlocksProvider);
     final scheme = Theme.of(context).colorScheme;
+    final total = FreeTier.totalQuestions();
+    final free = FreeTier.totalFree();
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
       children: [
+        // Rounds board: today's shift at a glance, vitals first.
         Container(
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
           decoration: BoxDecoration(
-            gradient: LinearGradient(colors: [
-              scheme.primaryContainer,
-              scheme.secondaryContainer,
-            ]),
-            borderRadius: BorderRadius.circular(24),
+            gradient: const LinearGradient(
+              begin: AlignmentDirectional.topStart,
+              end: AlignmentDirectional.bottomEnd,
+              colors: [AppConfig.deep, AppConfig.seed],
+            ),
+            borderRadius: BorderRadius.circular(36),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(l.tagline,
-                  style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 8),
-              EcgLine(color: scheme.primary, height: 36),
-              const SizedBox(height: 8),
-              Text(
-                pro
-                    ? l.proActive
-                    : '${l.freeOfTotal(FreeTier.totalFree(), FreeTier.totalQuestions())} • ${l.proUnlockAll}',
-                style: Theme.of(context).textTheme.bodyLarge,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text(l.roundsTitle,
+                        style: Theme.of(context)
+                            .textTheme
+                            .headlineSmall
+                            ?.copyWith(color: Colors.white)),
+                  ),
+                  const ClinicalBadge(size: 74),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(l.roundsSub,
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodyLarge
+                      ?.copyWith(color: Colors.white)),
+              const SizedBox(height: 10),
+              const EcgLine(color: Colors.white, height: 34),
+              const SizedBox(height: 12),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                _VitalPill(
+                    icon: Icons.favorite,
+                    label: '${l.vitalsFree} $free/$total'),
+                _VitalPill(
+                    icon: Icons.lock_open,
+                    label: pro
+                        ? l.proActive
+                        : '${l.vitalsLocked} ${total - free}'),
+              ]),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppConfig.accent,
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: () => _start(_openIds(), QuizMode.practice,
+                    take: AppConfig.practiceQuestions),
+                icon: const Icon(Icons.play_arrow),
+                label: Text(l.startPractice),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 16),
-        Text(l.chooseTopic, style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 8),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          ChoiceChip(
-            label: Text(l.allTopics),
-            selected: topic == null,
-            onSelected: (_) => setState(() => topic = null),
-          ),
-          for (final t in topicKeys)
-            ChoiceChip(
-              label: Text(topicName(l, t)),
-              selected: topic == t,
-              onSelected: (_) => setState(() => topic = t),
-            ),
-        ]),
-        const SizedBox(height: 16),
-        for (final t in topicKeys) ...[
+        const SizedBox(height: 22),
+        Text(l.chooseTopic, style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 4),
+        Text(l.tapToStart, style: Theme.of(context).textTheme.bodyMedium),
+        const SizedBox(height: 14),
+        for (var idx = 0; idx < topicKeys.length; idx++) ...[
           _TopicCard(
-            topic: t,
+            room: idx + 1,
+            topic: topicKeys[idx],
             pro: pro,
-            rewardedUnlocked: unlocks[t] ?? 0,
-            onTap: () => _startTopic(t),
-            onRewarded: () => _watchRewarded(t),
+            rewardedUnlocked: unlocks[topicKeys[idx]] ?? 0,
+            onTap: () => _startTopic(topicKeys[idx]),
+            onRewarded: () => _watchRewarded(topicKeys[idx]),
           ),
-          const SizedBox(height: 10),
-          if (t == 'ba') ...[
+          const SizedBox(height: 14),
+          if (topicKeys[idx] == 'ba') ...[
             const NativeAdTile(),
-            const SizedBox(height: 10),
+            const SizedBox(height: 14),
           ],
         ],
-        FilledButton.icon(
-          onPressed: () => _start(_openIds(), QuizMode.practice,
-              take: AppConfig.practiceQuestions),
-          icon: const Icon(Icons.play_arrow),
-          label: Text(l.startPractice),
-        ),
-        const SizedBox(height: 12),
-        OutlinedButton.icon(
-          onPressed: () => _start(_openIds(mrOnly: true), QuizMode.practice),
-          icon: const Icon(Icons.checklist),
-          label: Text('${l.nextGen} • ${l.nextGenNote}'),
+        // Next-Gen case studies get their own coral chart card.
+        Card(
+          color: scheme.secondaryContainer,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(32),
+            onTap: () => _start(_openIds(mrOnly: true), QuizMode.practice),
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Row(children: [
+                const ClinicalBadge(size: 64, icon: Icons.checklist),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(l.caseStudyTitle,
+                          style: Theme.of(context).textTheme.titleMedium),
+                      const SizedBox(height: 4),
+                      Text(l.nextGenNote),
+                    ],
+                  ),
+                ),
+                Icon(Icons.play_circle_fill,
+                    size: 40, color: scheme.secondary),
+              ]),
+            ),
+          ),
         ),
         if (!pro) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           OutlinedButton.icon(
             onPressed: () => context.push('/paywall'),
             icon: const Icon(Icons.workspace_premium),
@@ -247,7 +288,7 @@ class _HomePageState extends ConsumerState<HomePage> {
         const SizedBox(height: 20),
         Card(
           child: Padding(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(16),
             child: Text(l.disclaimer,
                 style: Theme.of(context).textTheme.bodySmall),
           ),
@@ -407,14 +448,40 @@ class _HomePageState extends ConsumerState<HomePage> {
   }
 }
 
+class _VitalPill extends StatelessWidget {
+  const _VitalPill({required this.icon, required this.label});
+  final IconData icon;
+  final String label;
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.18),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.45)),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 18, color: Colors.white),
+          const SizedBox(width: 6),
+          Text(label,
+              style: const TextStyle(
+                  color: Colors.white, fontWeight: FontWeight.w800)),
+        ]),
+      );
+}
+
+/// One patient room. The WHOLE card is one big tap target that starts the
+/// round at once; the rewarded button inside keeps its own tap.
 class _TopicCard extends StatelessWidget {
   const _TopicCard({
+    required this.room,
     required this.topic,
     required this.pro,
     required this.rewardedUnlocked,
     required this.onTap,
     required this.onRewarded,
   });
+  final int room;
   final String topic;
   final bool pro;
   final int rewardedUnlocked;
@@ -430,41 +497,87 @@ class _TopicCard extends StatelessWidget {
     final locked = total - open;
     final scheme = Theme.of(context).colorScheme;
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ListTile(
-              key: ValueKey('topic-card-$topic'),
-              contentPadding: EdgeInsets.zero,
-              leading: CircleAvatar(
-                backgroundColor: scheme.primaryContainer,
-                child: Icon(_topicIcons[topic], color: scheme.primary),
+      child: InkWell(
+        key: ValueKey('topic-card-$topic'),
+        borderRadius: BorderRadius.circular(32),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(children: [
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: scheme.secondaryContainer,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(l.roomLabel(room),
+                      style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: scheme.onSecondaryContainer)),
+                ),
+                const Spacer(),
+                if (locked > 0)
+                  Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Icons.lock, size: 18, color: scheme.secondary),
+                    const SizedBox(width: 4),
+                    Text(l.lockedCount(locked),
+                        style: const TextStyle(fontWeight: FontWeight.w700)),
+                  ]),
+              ]),
+              const SizedBox(height: 12),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  ClinicalBadge(size: 62, icon: _topicIcons[topic]),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(topicName(l, topic),
+                            style: Theme.of(context).textTheme.titleMedium),
+                        const SizedBox(height: 4),
+                        Text(
+                            '${l.freeOfTotal(free, total)} • ${l.openCount(open)}'),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.play_circle_fill,
+                      size: 46, color: scheme.primary),
+                ],
               ),
-              title: Text(topicName(l, topic),
-                  style: Theme.of(context).textTheme.titleMedium),
-              subtitle: Text(
-                  '${l.tapToStart}\n${l.freeOfTotal(free, total)} • ${l.openCount(open)}${locked > 0 ? ' • ${l.lockedCount(locked)}' : ''}'),
-              trailing: Icon(Icons.play_circle_fill,
-                  size: 36, color: scheme.primary),
-              onTap: onTap,
-            ),
-            LinearProgressIndicator(
-              value: total == 0 ? 0 : open / total,
-              minHeight: 8,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            // Rewarded entry is visible before the free quota runs out.
-            if (!pro && locked > 0) ...[
-              const SizedBox(height: 10),
-              OutlinedButton.icon(
-                onPressed: onRewarded,
-                icon: const Icon(Icons.play_circle_outline),
-                label: Text(l.watchAdUnlock(AppConfig.rewardedUnlockCount)),
+              const SizedBox(height: 14),
+              // Vitals bar: how much of this room is open.
+              ClipRRect(
+                borderRadius: BorderRadius.circular(999),
+                child: LinearProgressIndicator(
+                  value: total == 0 ? 0 : open / total,
+                  minHeight: 10,
+                  backgroundColor: scheme.primaryContainer,
+                  color: AppConfig.accent,
+                ),
               ),
+              const SizedBox(height: 12),
+              Text(l.startRound,
+                  style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: scheme.primary)),
+              // Rewarded entry is visible before the free quota runs out.
+              if (!pro && locked > 0) ...[
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  onPressed: onRewarded,
+                  icon: const Icon(Icons.play_circle_outline),
+                  label: Text(l.watchAdUnlock(AppConfig.rewardedUnlockCount)),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -487,10 +600,10 @@ class _SlimBottomBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     const icons = [
-      Icons.play_arrow,
+      Icons.medical_services,
       Icons.timer,
       Icons.replay,
-      Icons.bar_chart,
+      Icons.monitor_heart,
     ];
     return Container(
       color: scheme.surface,
@@ -507,11 +620,21 @@ class _SlimBottomBar extends StatelessWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(icons[idx],
-                          size: 24,
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 3),
+                        decoration: BoxDecoration(
                           color: idx == index
-                              ? scheme.primary
-                              : scheme.onSurfaceVariant),
+                              ? scheme.primaryContainer
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Icon(icons[idx],
+                            size: 22,
+                            color: idx == index
+                                ? scheme.primary
+                                : scheme.onSurfaceVariant),
+                      ),
                       Text(
                         labels[idx],
                         style: TextStyle(
