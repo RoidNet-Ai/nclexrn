@@ -96,3 +96,8 @@ Sources: testprepinsight.com UWorld review (checked 2026-11-12),
 bestnclexapps.com UWorld review, testpreppal.com Archer/UWorld app
 reviews, testprepnerds.com best NCLEX courses, nurselicenseguide.com
 comparison (checked 2026-12-12). Recheck prices before submission.
+
+
+## Update 2026-12-17
+
+Bank expanded from 199 to 299 questions per language (270 single-answer + 29 Next-Gen), 100 new original clinical-scenario questions across all 5 rooms, EN+AR with per-option rationales and teaching points. Free tier is now 103 questions (35% per room). Still smaller than UWorld/Archer banks (thousands); differentiation remains Arabic help, offline, per-option rationales, weakest-room drill, and price.
