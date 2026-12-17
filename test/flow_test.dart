@@ -98,6 +98,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Why each answer?'));
     expect(find.text('Why each answer?'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Next'), 200);
     await tester.ensureVisible(find.text('Next'));
     await tester.pumpAndSettle();
     expect(find.text('Next'), findsOneWidget);
