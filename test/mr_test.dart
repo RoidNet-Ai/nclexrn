@@ -18,9 +18,11 @@ void main() {
     expect(find.textContaining('Partial credit'), findsOneWidget);
     await tester.tap(find.byType(Checkbox).first);
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Submit'), 200);
+    await tester.ensureVisible(find.text('Submit'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Submit'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Why each answer?'), 200);
     expect(find.text('Why each answer?'), findsOneWidget);
   });
 }
