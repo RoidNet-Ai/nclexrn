@@ -118,7 +118,18 @@ def main():
         swipe_up()
     if not tap_text("Safety and infection control", tries=3):
         tap_text("Start practice")
-    time.sleep(2); shot("09-quiz")
+    time.sleep(2)
+    # An interstitial may legitimately appear at this natural break;
+    # close it and the quiz must be underneath.
+    for _ in range(3):
+        if find(dump(), "Question 1 of"):
+            break
+        if "Test Ad" in all_text(dump()):
+            tap_xy(1000, 120); time.sleep(2)
+            adb("shell", "input", "keyevent", "4"); time.sleep(2)
+        else:
+            time.sleep(1)
+    shot("09-quiz")
     note("topic-tap-opens-quiz", wait_text("Question 1 of"))
     note("quiz-open", find(dump(), "Question 1 of") is not None)
     # Answer: tap first numbered choice area by text "1" avatar row fallback coordinates.
