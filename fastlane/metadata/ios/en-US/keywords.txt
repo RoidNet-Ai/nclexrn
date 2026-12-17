@@ -1,1 +1,1 @@
-nclex,rn,nursing,exam,questions,pharmacology,next gen,mock,prioritization,safety,infection,prep
+nursing,exam,questions,pharmacology,nextgen,mock,prioritization,safety,infection,ngn,case
