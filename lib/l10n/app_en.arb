@@ -2,7 +2,7 @@
   "@@locale": "en",
   "appName": "NCLEX-RN Prep",
   "tagline": "Practice questions with clear reasons for every answer",
-  "tabPractice": "Practice",
+  "tabPractice": "Rounds",
   "tabExam": "Mock exam",
   "tabReview": "Mistakes",
   "tabProgress": "Progress",
@@ -57,7 +57,7 @@
       }
     }
   },
-  "chooseTopic": "Choose a topic",
+  "chooseTopic": "Patient rooms",
   "allTopics": "All topics",
   "topicSf": "Safety and infection control",
   "topicBa": "Assessment and basics",
@@ -159,17 +159,17 @@
       }
     }
   },
-  "onboarding1Title": "Practice like the real exam",
-  "onboarding1Body": "Original NCLEX-RN style questions, including Next-Gen select-all-that-apply, with a clear reason for every answer choice.",
-  "onboarding2Title": "Learn from every mistake",
-  "onboarding2Body": "Wrong questions come back in Mistakes review until you get them right. Progress shows your readiness by topic.",
+  "onboarding1Title": "Start your patient rounds",
+  "onboarding1Body": "Each topic is a patient room. Tap a room and 10 questions start at once, with a clear reason for every answer.",
+  "onboarding2Title": "Check the vitals, fix mistakes",
+  "onboarding2Body": "Wrong questions come back in Mistakes until you get them right. Progress shows readiness for every room.",
   "onboarding3Title": "Free to start",
   "onboarding3Body": "35% of every topic is free. Watch a video to open 10 more questions, or go Pro to open everything and remove ads.",
   "continueButton": "Continue",
   "startNow": "Start now",
   "skip": "Skip",
   "paywallTitle": "Open every question",
-  "paywallBody": "All topics, all Next-Gen questions, full mock exams, and no ads.",
+  "paywallBody": "Every patient room, all Next-Gen case studies, full mock exams, and no ads. Calm, simple, one step at a time.",
   "discountTitle": "One-time discount",
   "discountBody": "Same Pro access, lower price. This offer is shown once.",
   "planWeekly": "Weekly",
@@ -197,7 +197,7 @@
   "notNow": "Not now",
   "proActive": "Pro is active. Thank you!",
   "adLabel": "Ad",
-  "tapToStart": "Tap to start 10 questions",
+  "tapToStart": "Tap anywhere on the card to start",
   "flagQuestion": "Flag for review",
   "flaggedTitle": "Flagged questions",
   "flaggedEmpty": "Tap the flag on any question to save it here.",
@@ -206,5 +206,20 @@
   "reviewAnswers": "Review your answers",
   "yourAnswer": "Your answer",
   "correctMark": "Correct",
-  "wrongMark": "Not correct"
+  "wrongMark": "Not correct",
+  "roundsTitle": "Today's patient rounds",
+  "roundsSub": "Visit each room. Answer 10 questions, learn why, then move to the next patient.",
+  "roomLabel": "Room {n}",
+  "@roomLabel": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "startRound": "Start this round",
+  "caseStudyTitle": "Next-Gen case studies",
+  "vitalsFree": "Free",
+  "vitalsOpen": "Open",
+  "vitalsLocked": "Locked"
 }

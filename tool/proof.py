@@ -71,12 +71,40 @@ def swipe_up():
     adb("shell", "input", "swipe", "540", "1800", "540", "700", "400")
     time.sleep(1)
 
+def close_fullscreen_ad(tries=20):
+    """Close a fullscreen test ad (rewarded/interstitial/app-open).
+    The close X appears top-end after the video; never press Back while
+    the app itself is in front, that would exit to the launcher."""
+    for _ in range(tries):
+        txt = all_text(dump())
+        if "Install" not in txt and "Congratulations" not in txt:
+            return True
+        tap_xy(1020, 170)
+        time.sleep(2)
+    return "Install" not in all_text(dump())
+
+
+def tap_first_choice():
+    root = dump()
+    if root is not None:
+        for node in root.iter("node"):
+            cls = node.get("class") or ""
+            if "CheckBox" in cls or node.get("checkable") == "true":
+                m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds") or "")
+                if m:
+                    x1, y1, x2, y2 = map(int, m.groups())
+                    tap_xy((x1 + x2) // 2, (y1 + y2) // 2)
+                    return True
+    tap_xy(540, 1500)
+    return False
+
+
 def main():
     adb("shell", "pm", "clear", PKG)
     adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
     time.sleep(6)
     shot("01-onboarding")
-    note("onboarding", wait_text("Practice like the real exam"))
+    note("onboarding", wait_text("Start your patient rounds"))
     tap_text("Skip")
     time.sleep(2)
     shot("02-paywall")
@@ -90,7 +118,7 @@ def main():
     time.sleep(2)
     shot("04-home")
     root = dump(); txt = all_text(root)
-    note("home-free-locked", "free of" in txt and "locked" in txt, txt[:200])
+    note("home-free-locked", "patient rounds" in txt and "Room 1" in txt and "locked" in txt, txt[:200])
     note("rewarded-entry-visible", "Watch a video" in txt)
     time.sleep(5)
     shot("05-home-banner")
@@ -107,41 +135,58 @@ def main():
     time.sleep(8); shot("07-rewarded")
     txt = all_text(dump())
     note("rewarded-shown", "Test Ad" in txt or "Reward" in txt or "Close" in txt, txt[:200])
-    # Close rewarded (top-right X on test ads) then back if needed.
-    tap_xy(1000, 120); time.sleep(2)
-    adb("shell", "input", "keyevent", "4"); time.sleep(2)
+    # Close rewarded (top-right X appears after the test video).
+    close_fullscreen_ad()
     shot("08-after-rewarded")
     # Practice flow: tapping a topic card itself must open questions.
+    # Scroll back to the top first (rewarded step left us mid-list).
+    for _ in range(4):
+        adb("shell", "input", "swipe", "540", "700", "540", "1900", "400")
+        time.sleep(1)
     for _ in range(4):
         if find(dump(), "Safety and infection control"):
             break
         swipe_up()
     if not tap_text("Safety and infection control", tries=3):
         tap_text("Start practice")
-    time.sleep(2); shot("09-quiz")
+    time.sleep(2)
+    # An interstitial may legitimately appear at this natural break;
+    # close it and the quiz must be underneath.
+    close_fullscreen_ad(tries=6)
+    shot("09-quiz")
     note("topic-tap-opens-quiz", wait_text("Question 1 of"))
     note("quiz-open", find(dump(), "Question 1 of") is not None)
     # Answer: tap first numbered choice area by text "1" avatar row fallback coordinates.
     # First item may be Next-Gen multiple-response: select an option, submit.
-    if not tap_text("Tuberculosis", tries=2):
-        tap_xy(540, 1220)
+    tap_first_choice()
     time.sleep(1)
+    swipe_up(); time.sleep(1)
     tap_text("Submit", tries=3)
-    time.sleep(2); shot("10-rationale")
+    time.sleep(2); swipe_up(); time.sleep(1); shot("10-rationale")
     note("rationale", wait_text("Why each answer"))
     adb("shell", "input", "keyevent", "4"); time.sleep(2)
     # Settings.
     tap_xy(1000, 150); time.sleep(2); shot("11-settings")
     note("settings", wait_text("Settings"))
     adb("shell", "input", "keyevent", "4"); time.sleep(1)
+    # Locked/Pro entry from home opens paywall, close shows discount.
+    for _ in range(6):
+        if find(dump(), "See Pro plans"):
+            break
+        swipe_up()
+    if tap_text("See Pro plans", tries=2):
+        time.sleep(2); shot("11b-paywall-from-home")
+        note("paywall-from-home", wait_text("Open every question"))
+        tap_xy(70, 150); time.sleep(2)
+        note("discount-from-home", wait_text("One-time discount"))
+        tap_xy(70, 150); time.sleep(2)
     # App-open on return from background (>15s away).
     adb("shell", "input", "keyevent", "3"); time.sleep(18)
     adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
     time.sleep(6); shot("12-appopen")
     txt = all_text(dump())
     note("appopen-or-home", "Test Ad" in txt or "NCLEX" in txt, txt[:200])
-    tap_xy(1000, 120); time.sleep(1)
-    adb("shell", "input", "keyevent", "4"); time.sleep(1)
+    close_fullscreen_ad(tries=6)
     # Launcher icon.
     adb("shell", "input", "keyevent", "3"); time.sleep(2); shot("13-launcher")
     log = adb("logcat", "-d", timeout=60).stdout

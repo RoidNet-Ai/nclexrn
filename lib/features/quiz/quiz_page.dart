@@ -224,22 +224,49 @@ class _QuizPageState extends ConsumerState<QuizPage> {
                 : c == q.answer
                     ? scheme.primaryContainer
                     : c == picked
-                        ? scheme.errorContainer
+                        ? scheme.secondaryContainer
                         : null,
-            child: ListTile(
+            // The whole answer card is one large tap target, so a tap
+            // anywhere on the question answers at once.
+            child: InkWell(
               key: ValueKey('choice-$c'),
-              minTileHeight: 60,
-              leading: CircleAvatar(child: Text('${c + 1}')),
-              title: Text(q.choices[c],
-                  style: Theme.of(context).textTheme.bodyLarge),
-              trailing: picked == null
-                  ? null
-                  : c == q.answer
-                      ? const Icon(Icons.check_circle)
-                      : c == picked
-                          ? const Icon(Icons.cancel)
-                          : null,
+              borderRadius: BorderRadius.circular(32),
               onTap: picked == null ? () => _pick(it, q, c) : null,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: 16, vertical: 14),
+                child: Row(children: [
+                  CircleAvatar(
+                    radius: 20,
+                    backgroundColor: picked != null && c == q.answer
+                        ? scheme.primary
+                        : scheme.primaryContainer,
+                    foregroundColor: picked != null && c == q.answer
+                        ? scheme.onPrimary
+                        : scheme.onPrimaryContainer,
+                    child: Text('${c + 1}',
+                        style: const TextStyle(fontWeight: FontWeight.w800)),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(q.choices[c],
+                        style: Theme.of(context).textTheme.bodyLarge),
+                  ),
+                  if (picked != null)
+                    Icon(
+                      c == q.answer
+                          ? Icons.check_circle
+                          : c == picked
+                              ? Icons.cancel
+                              : Icons.circle_outlined,
+                      color: c == q.answer
+                          ? scheme.primary
+                          : c == picked
+                              ? scheme.secondary
+                              : scheme.outlineVariant,
+                    ),
+                ]),
+              ),
             ),
           ),
           const SizedBox(height: 8),
@@ -295,15 +322,31 @@ class _QuizPageState extends ConsumerState<QuizPage> {
                     : sel.contains(c)
                         ? scheme.errorContainer
                         : null,
-            child: CheckboxListTile(
-              value: sel.contains(c),
-              onChanged: submitted
+            child: InkWell(
+              key: ValueKey('mr-choice-$c'),
+              borderRadius: BorderRadius.circular(32),
+              onTap: submitted
                   ? null
-                  : (v) => setState(
-                      () => v == true ? sel.add(c) : sel.remove(c)),
-              title: Text(mr.choices[c],
-                  style: Theme.of(context).textTheme.bodyLarge),
-              controlAffinity: ListTileControlAffinity.leading,
+                  : () => setState(() => sel.contains(c)
+                      ? sel.remove(c)
+                      : sel.add(c)),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                child: Row(children: [
+                  Checkbox(
+                    value: sel.contains(c),
+                    onChanged: submitted
+                        ? null
+                        : (v) => setState(() =>
+                            v == true ? sel.add(c) : sel.remove(c)),
+                  ),
+                  Expanded(
+                    child: Text(mr.choices[c],
+                        style: Theme.of(context).textTheme.bodyLarge),
+                  ),
+                ]),
+              ),
             ),
           ),
           const SizedBox(height: 8),

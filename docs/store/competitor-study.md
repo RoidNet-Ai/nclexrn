@@ -67,3 +67,32 @@ before store submission.
   pro_lifetime_discount $59.99.
 - One US base price; stores equalize other territories. Apply the same
   prices in Play, Apple and RevenueCat before submission.
+
+## Identity differentiation (1.2.0+4, 2026-12-17)
+Muhammad flagged that the six new apps looked alike (store-penalty risk)
+and that tapping a question showed nothing. nclexrn now has its own
+clinical identity, not a recolor: clean white + medical teal-green +
+warm coral, programmatic ECG pulse, heart/stethoscope/cross icon drawn
+for this app, and a patient-rounds home (rounds board with vitals pills,
+Room 1-5 patient cards, Next-Gen case-study chart card, pill bottom bar
+with monitor-heart progress). Onboarding and paywall use the same calm
+clinical badge. The whole room card and the whole answer card are single
+large tap targets; a tap answers/starts at once and never waits on
+storage (widget test + release-emulator proof).
+
+Fresh competitor check 2026-12-17 (search, vendor/comparison pages):
+UWorld $139/30 days to $449/730 days, 2,600-3,100+ questions, no free
+tier after the 7-day trial, self-assessments extra, dated desktop-port
+mobile UI, sign-in-loop complaints; Archer $79/1 month, $129/3 months
+QBank+CAT, 3,100+ questions, complaints about typos, shallow rationales,
+crashes losing answers; Kaplan from $99 CAT+Qbank, $349-$399 full course;
+Hurst QBank $109/30 days; NCLEX Mastery $19.99/month, 10 free/day.
+Our honest edge stays: 35% of every topic free forever (68/199), +10 per
+rewarded video, no account, offline, rationale for every option plus a
+teaching point in English and Arabic, mistakes + flagged review,
+weakest-room drill, lifetime option. We do NOT claim UWorld-size bank,
+CAT, live classes or a pass guarantee; the bank is 199 and priced for it.
+Sources: testprepinsight.com UWorld review (checked 2026-11-12),
+bestnclexapps.com UWorld review, testpreppal.com Archer/UWorld app
+reviews, testprepnerds.com best NCLEX courses, nurselicenseguide.com
+comparison (checked 2026-12-12). Recheck prices before submission.

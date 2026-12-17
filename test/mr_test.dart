@@ -4,12 +4,12 @@ import 'package:material_ui/material_ui.dart';
 import 'flow_test.dart' as flow;
 
 void main() {
-  testWidgets('Next-Gen practice: select, submit, partial credit note shows',
+  testWidgets('Next-Gen case studies: select, submit, partial credit note shows',
       (tester) async {
     await tester.pumpWidget(
         await flow.appWith({'onboarded': true, 'paywall_shown': true}));
     await tester.pumpAndSettle();
-    final btn = find.textContaining('Next-Gen practice');
+    final btn = find.textContaining('Next-Gen case studies');
     await tester.scrollUntilVisible(btn, 200);
     await tester.ensureVisible(btn);
     await tester.pumpAndSettle();

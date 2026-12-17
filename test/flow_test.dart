@@ -75,7 +75,7 @@ void main() {
       (tester) async {
     await tester.pumpWidget(await appWith({}));
     await tester.pumpAndSettle();
-    expect(find.text('Practice like the real exam'), findsOneWidget);
+    expect(find.text('Start your patient rounds'), findsOneWidget);
     await tester.tap(find.text('Skip'));
     await tester.pumpAndSettle();
     expect(find.text('Open every question'), findsWidgets);
@@ -94,7 +94,8 @@ void main() {
     await tester.pumpWidget(
         await appWith({'onboarded': true, 'paywall_shown': true}));
     await tester.pumpAndSettle();
-    expect(find.textContaining('free of'), findsWidgets);
+    expect(find.textContaining('patient rounds'), findsWidgets);
+    expect(find.textContaining('Room 1'), findsWidgets);
     expect(find.textContaining('locked'), findsWidgets);
     expect(find.textContaining('Watch a video'), findsWidgets);
   });

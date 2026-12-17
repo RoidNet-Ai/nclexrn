@@ -9,8 +9,8 @@ from PIL import Image, ImageDraw, ImageFont
 SRC, OUT = sys.argv[1], sys.argv[2]
 # (capture, en headline, ar headline)
 SHOTS = [
-    ("04-home.png", "199 questions\n68 free to start", "199 سؤالًا\n68 مجانيًا للبدء"),
-    ("09-quiz.png", "Practice like\nthe real exam", "تدرّب مثل\nالاختبار الحقيقي"),
+    ("04-home.png", "Patient rounds\n199 questions, 68 free", "جولة المرضى\n199 سؤالًا، 68 مجانيًا"),
+    ("09-quiz.png", "Tap a room\nquestions start", "اضغط الغرفة\nتبدأ الأسئلة"),
     ("10-rationale.png", "A reason for\nevery answer", "سبب واضح\nلكل إجابة"),
     ("02-paywall.png", "Pro opens\neverything", "Pro يفتح\nكل شيء"),
     ("11-settings.png", "English and\nArabic", "عربي\nوإنجليزي"),
@@ -25,10 +25,10 @@ def font(size, bold=True):
     return ImageFont.load_default()
 
 def compose(cap, headline, path, w=1290, h=2796):
-    img = Image.new("RGB", (w, h), (11, 114, 133))
+    img = Image.new("RGB", (w, h), (7, 94, 99))
     d = ImageDraw.Draw(img)
     for (cx, cy, r) in [(w-100, 200, 420), (80, h-300, 480)]:
-        d.ellipse([cx-r, cy-r, cx+r, cy+r], fill=(16, 140, 160))
+        d.ellipse([cx-r, cy-r, cx+r, cy+r], fill=(255, 122, 102))
     rtl = any("\u0600" <= c <= "\u06ff" for c in headline)
     d.multiline_text((w//2, 260), headline, font=font(104),
                      fill="white", anchor="mm", align="center", spacing=18,
@@ -59,7 +59,7 @@ home = os.path.join(SRC, "04-home.png")
 if os.path.exists(home):
     for lang, text in [("en", "NCLEX RN Prep 2027\n199 questions, 68 free"),
                        ("ar", "NCLEX RN Prep 2027\n199 سؤالًا، 68 مجانيًا")]:
-        img = Image.new("RGB", (1024, 500), (11, 114, 133))
+        img = Image.new("RGB", (1024, 500), (7, 94, 99))
         d = ImageDraw.Draw(img)
         rtl = any("\u0600" <= c <= "\u06ff" for c in text)
         d.multiline_text((512, 250), text, font=font(64), fill="white",
