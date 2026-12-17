@@ -84,6 +84,21 @@ def close_fullscreen_ad(tries=20):
     return "Install" not in all_text(dump())
 
 
+def tap_first_choice():
+    root = dump()
+    if root is not None:
+        for node in root.iter("node"):
+            cls = node.get("class") or ""
+            if "CheckBox" in cls or node.get("checkable") == "true":
+                m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds") or "")
+                if m:
+                    x1, y1, x2, y2 = map(int, m.groups())
+                    tap_xy((x1 + x2) // 2, (y1 + y2) // 2)
+                    return True
+    tap_xy(540, 1500)
+    return False
+
+
 def main():
     adb("shell", "pm", "clear", PKG)
     adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
@@ -143,11 +158,11 @@ def main():
     note("quiz-open", find(dump(), "Question 1 of") is not None)
     # Answer: tap first numbered choice area by text "1" avatar row fallback coordinates.
     # First item may be Next-Gen multiple-response: select an option, submit.
-    if not tap_text("Tuberculosis", tries=2):
-        tap_xy(540, 1220)
+    tap_first_choice()
     time.sleep(1)
+    swipe_up(); time.sleep(1)
     tap_text("Submit", tries=3)
-    time.sleep(2); shot("10-rationale")
+    time.sleep(2); swipe_up(); time.sleep(1); shot("10-rationale")
     note("rationale", wait_text("Why each answer"))
     adb("shell", "input", "keyevent", "4"); time.sleep(2)
     # Settings.
