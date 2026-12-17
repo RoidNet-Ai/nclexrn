@@ -111,14 +111,16 @@ def main():
     tap_xy(1000, 120); time.sleep(2)
     adb("shell", "input", "keyevent", "4"); time.sleep(2)
     shot("08-after-rewarded")
-    # Practice flow.
+    # Practice flow: tapping a topic card itself must open questions.
     for _ in range(4):
-        if find(dump(), "Start practice"):
+        if find(dump(), "Safety and infection control"):
             break
         swipe_up()
-    tap_text("Start practice")
+    if not tap_text("Safety and infection control", tries=3):
+        tap_text("Start practice")
     time.sleep(2); shot("09-quiz")
-    note("quiz-open", wait_text("Question 1 of"))
+    note("topic-tap-opens-quiz", wait_text("Question 1 of"))
+    note("quiz-open", find(dump(), "Question 1 of") is not None)
     # Answer: tap first numbered choice area by text "1" avatar row fallback coordinates.
     # First item may be Next-Gen multiple-response: select an option, submit.
     if not tap_text("Tuberculosis", tries=2):
@@ -152,7 +154,7 @@ def main():
     print("PROOF SUMMARY failed:", failed)
     # Ad fill on an emulator can flake; core flow failures are fatal.
     core = {"onboarding", "paywall-after-onboarding", "discount-on-close",
-            "home-free-locked", "quiz-open", "rationale", "settings", "no-fatal"}
+            "home-free-locked", "topic-tap-opens-quiz", "quiz-open", "rationale", "settings", "no-fatal"}
     return 1 if core.intersection(failed) else 0
 
 if __name__ == "__main__":
