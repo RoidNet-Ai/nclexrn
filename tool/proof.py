@@ -124,6 +124,10 @@ def main():
     close_fullscreen_ad()
     shot("08-after-rewarded")
     # Practice flow: tapping a topic card itself must open questions.
+    # Scroll back to the top first (rewarded step left us mid-list).
+    for _ in range(4):
+        adb("shell", "input", "swipe", "540", "700", "540", "1900", "400")
+        time.sleep(1)
     for _ in range(4):
         if find(dump(), "Safety and infection control"):
             break
