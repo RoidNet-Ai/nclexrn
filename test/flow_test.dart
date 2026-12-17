@@ -97,6 +97,21 @@ void main() {
     expect(find.text('Next'), findsOneWidget);
   });
 
+  testWidgets('tapping a topic card opens its questions at once',
+      (tester) async {
+    await tester.pumpWidget(
+        await appWith({'onboarded': true, 'paywall_shown': true}));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('topic-card-sf')), 200);
+    await tester.tap(find.byKey(const ValueKey('topic-card-sf')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Question 1 of'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('choice-0')));
+    await tester.pump();
+    expect(find.text('Why each answer?'), findsOneWidget);
+  });
+
   testWidgets('exam tab shows target and real exam facts', (tester) async {
     await tester.pumpWidget(
         await appWith({'onboarded': true, 'paywall_shown': true}));
