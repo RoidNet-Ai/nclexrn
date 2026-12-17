@@ -4,6 +4,14 @@ rationale for every option, a 25-question timed mock, mistakes review and
 per-topic readiness. Audience: nursing students and graduates preparing
 for the NCLEX-RN licensure exam, in English and Arabic.
 
+Distinctness (Guideline 4.3): this is not a reskin of our other exam
+apps. It has its own clinical patient-rounds identity (white/teal/coral,
+ECG motif, heart/stethoscope icon, Room 1-5 patient cards, Next-Gen
+case-study chart), its own original 199-question NCLEX-RN bank with a
+rationale for every option in English and Arabic, and Arabic help as a
+core feature. The bank is honestly small (199 per language, stated in
+the listing); there is no CAT engine and no pass guarantee.
+
 Access: no account or login. Onboarding (3 pages, skippable), then one
 paywall; closing it shows a one-time discount offer; closing that opens
 the app. 35% of every topic is free (68 questions) with visible free and
