@@ -45,7 +45,7 @@ def find(root, text):
 def all_text(root):
     if root is None:
         return ""
-    return " | ".join((n.get("text") or "") for n in root.iter("node"))
+    return " | ".join(((n.get("text") or "") + " " + (n.get("content-desc") or "")) for n in root.iter("node"))
 
 def tap_xy(x, y):
     adb("shell", "input", "tap", str(x), str(y))
@@ -97,7 +97,7 @@ def main():
     txt = all_text(dump())
     note("banner-test-ad", "Test Ad" in txt or "Ads by Google" in txt, txt[:200])
     # Native ad in list: scroll a little.
-    swipe_up(); time.sleep(4); shot("06-native")
+    swipe_up(); time.sleep(20); shot("06-native")
     txt = all_text(dump())
     note("native-test-ad", "Test Ad" in txt or "Ad" in txt, txt[:200])
     # Rewarded: tap first rewarded entry if visible, else scroll back up.
@@ -120,12 +120,11 @@ def main():
     time.sleep(2); shot("09-quiz")
     note("quiz-open", wait_text("Question 1 of"))
     # Answer: tap first numbered choice area by text "1" avatar row fallback coordinates.
-    root = dump()
-    pos = find(root, "1")
-    if pos:
-        tap_xy(540, pos[1])
-    else:
-        tap_xy(540, 900)
+    # First item may be Next-Gen multiple-response: select an option, submit.
+    if not tap_text("Tuberculosis", tries=2):
+        tap_xy(540, 1220)
+    time.sleep(1)
+    tap_text("Submit", tries=3)
     time.sleep(2); shot("10-rationale")
     note("rationale", wait_text("Why each answer"))
     adb("shell", "input", "keyevent", "4"); time.sleep(2)
