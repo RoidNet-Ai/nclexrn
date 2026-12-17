@@ -102,8 +102,8 @@ void main() {
     await tester.pumpWidget(
         await appWith({'onboarded': true, 'paywall_shown': true}));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-        find.byKey(const ValueKey('topic-card-sf')), 200);
+    await tester.ensureVisible(find.byKey(const ValueKey('topic-card-sf')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('topic-card-sf')));
     await tester.pumpAndSettle();
     expect(find.textContaining('Question 1 of'), findsOneWidget);
