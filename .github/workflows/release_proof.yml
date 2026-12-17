@@ -1,0 +1,63 @@
+name: Release emulator proof
+# Builds the exact release APK with Google TEST ad ids (proof only, never
+# shipped) and drives it on an emulator: onboarding, paywall, discount,
+# home free/locked, banner/native/rewarded test ads, quiz rationale,
+# settings, app-open on return, launcher. Real AdMob units do not exist
+# yet for this app (API creation permission-blocked), so test ads prove
+# the five formats render; they do not prove real fill/revenue.
+on:
+  workflow_dispatch:
+concurrency:
+  group: proof-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Build release APK with test ad ids (proof only)
+        env:
+          ADMOB_APP_ID_ANDROID: ca-app-pub-3940256099942544~3347511713
+        run: |
+          flutter build apk --release \
+            --dart-define=ADMOB_APP_ID_ANDROID=ca-app-pub-3940256099942544~3347511713 \
+            --dart-define=ADMOB_BANNER_ANDROID=ca-app-pub-3940256099942544/6300978111 \
+            --dart-define=ADMOB_REWARDED_ANDROID=ca-app-pub-3940256099942544/5224354917 \
+            --dart-define=ADMOB_INTERSTITIAL_ANDROID=ca-app-pub-3940256099942544/1033173712 \
+            --dart-define=ADMOB_APP_OPEN_ANDROID=ca-app-pub-3940256099942544/9257395921 \
+            --dart-define=ADMOB_NATIVE_ANDROID=ca-app-pub-3940256099942544/2247696110
+          cp build/app/outputs/flutter-apk/app-release.apk proof-release.apk
+          ls -la proof-release.apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Drive the release APK on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
+          script: |
+            adb install -r proof-release.apk
+            adb shell dumpsys package com.roidnet.nclexrn | grep -E "versionName|versionCode" | head -5
+            python3 tool/proof.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nclexrn-proof
+          path: proof/

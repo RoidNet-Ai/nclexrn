@@ -1,31 +1,118 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:nclexrn/core/store.dart';
-import 'package:nclexrn/main.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:nclexrn/app.dart';
+import 'package:nclexrn/core/billing/billing.dart';
+import 'package:nclexrn/core/billing/store.dart';
+import 'package:nclexrn/core/state/app_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+class FakeStore implements StoreGateway {
+  FakeStore({this.pro = false});
+  bool pro;
+  @override
+  bool get configured => true;
+  @override
+  Future<void> configure() async {}
+  @override
+  Future<bool> hasEntitlement() async => pro;
+  @override
+  Future<StoreOfferings?> loadOfferings() async => const StoreOfferings(
+        plans: [
+          StorePlan(id: 'x.pro_weekly', kind: 'pro_weekly', priceString: '\$2.99'),
+          StorePlan(id: 'x.pro_monthly', kind: 'pro_monthly', priceString: '\$7.99'),
+          StorePlan(id: 'x.pro_yearly', kind: 'pro_yearly', priceString: '\$54.99'),
+          StorePlan(id: 'x.pro_lifetime', kind: 'pro_lifetime', priceString: '\$79.99'),
+        ],
+        welcome: [
+          StorePlan(id: 'x.pro_yearly_discount', kind: 'pro_yearly_discount', priceString: '\$39.99'),
+          StorePlan(id: 'x.pro_lifetime_discount', kind: 'pro_lifetime_discount', priceString: '\$59.99'),
+        ],
+      );
+  @override
+  Future<PurchaseOutcome> buy(StorePlan plan) async {
+    pro = true;
+    return PurchaseOutcome.success;
+  }
+
+  @override
+  Future<bool> restore() async => pro;
+  @override
+  void onEntitlementChanged(void Function(bool pro) listener) {}
+}
+
+Future<Widget> appWith(Map<String, Object> values, {FakeStore? store}) async {
+  SharedPreferences.setMockInitialValues(values);
+  final prefs = await SharedPreferences.getInstance();
+  return ProviderScope(
+    overrides: [
+      prefsProvider.overrideWithValue(prefs),
+      storeGatewayProvider.overrideWithValue(store ?? FakeStore()),
+    ],
+    child: const NclexRnApp(),
+  );
+}
+
 void main() {
-  testWidgets('practice answer records a mistake and shows readiness',
+  testWidgets('onboarding then paywall once, close shows discount, close goes home',
       (tester) async {
-    SharedPreferences.setMockInitialValues({});
-    final store = await Store.open();
-    await tester.pumpWidget(NclexRnApp(store: store));
-    await tester.tap(find.text('Start practice'));
+    await tester.pumpWidget(await appWith({}));
     await tester.pumpAndSettle();
-    expect(find.textContaining('1/'), findsOneWidget);
-    // Answer the first choice; either right or wrong, progress is recorded.
-    await tester.tap(find.byType(OutlinedButton).first);
+    expect(find.text('Practice like the real exam'), findsOneWidget);
+    await tester.tap(find.text('Skip'));
     await tester.pumpAndSettle();
-    expect(find.text('Next', skipOffstage: false), findsOneWidget);
-    final seen = ['sf', 'ba', 'ph', 'pa', 'ex'].fold<int>(0, (a, t) => a + store.seen(t));
-    expect(seen, 1);
+    expect(find.text('Open every question'), findsWidgets);
+    expect(find.text('\$54.99'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+    expect(find.text('One-time discount'), findsWidgets);
+    expect(find.text('\$39.99'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+    expect(find.text('Start practice'), findsOneWidget);
   });
 
-  testWidgets('exam tab shows the pass rule', (tester) async {
-    SharedPreferences.setMockInitialValues({});
-    await tester.pumpWidget(NclexRnApp(store: await Store.open()));
+  testWidgets('home shows free counts, locks and rewarded entry',
+      (tester) async {
+    await tester.pumpWidget(
+        await appWith({'onboarded': true, 'paywall_shown': true}));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('free of'), findsWidgets);
+    expect(find.textContaining('locked'), findsWidgets);
+    expect(find.textContaining('Watch a video'), findsWidgets);
+  });
+
+  testWidgets('practice answer shows rationales and Next', (tester) async {
+    await tester.pumpWidget(
+        await appWith({'onboarded': true, 'paywall_shown': true}));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Start practice'), 200);
+    await tester.tap(find.text('Start practice'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Question 1 of'), findsOneWidget);
+    await tester.tap(find.byType(ListTile).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Why each answer?'), findsOneWidget);
+    expect(find.text('Next'), findsOneWidget);
+  });
+
+  testWidgets('exam tab shows target and real exam facts', (tester) async {
+    await tester.pumpWidget(
+        await appWith({'onboarded': true, 'paywall_shown': true}));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Mock exam'));
     await tester.pumpAndSettle();
     expect(find.textContaining('70%'), findsWidgets);
+    expect(find.textContaining('85 to 150'), findsWidgets);
+  });
+
+  testWidgets('pro user sees no locks or rewarded entry', (tester) async {
+    await tester.pumpWidget(await appWith(
+      {'onboarded': true, 'paywall_shown': true},
+      store: FakeStore(pro: true),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Watch a video'), findsNothing);
+    expect(find.textContaining('locked'), findsNothing);
   });
 }

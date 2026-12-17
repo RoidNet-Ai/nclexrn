@@ -1,31 +1,20 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-import 'core/config.dart';
-import 'core/store.dart';
-import 'features/home_page.dart';
+import 'app.dart';
+import 'core/ads/ads_init.dart';
+import 'core/ads/fullscreen_ads.dart';
+import 'core/state/app_state.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(NclexRnApp(store: await Store.open()));
-}
-
-class NclexRnApp extends StatelessWidget {
-  const NclexRnApp({super.key, required this.store});
-  final Store store;
-
-  @override
-  Widget build(BuildContext context) => MaterialApp(
-        title: 'NCLEX-RN Prep',
-        debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          useMaterial3: true,
-          colorScheme: ColorScheme.fromSeed(seedColor: AppConfig.seed),
-        ),
-        darkTheme: ThemeData(
-          useMaterial3: true,
-          colorScheme: ColorScheme.fromSeed(
-              seedColor: AppConfig.seed, brightness: Brightness.dark),
-        ),
-        home: HomePage(store: store),
-      );
+  final prefs = await SharedPreferences.getInstance();
+  // Consent/ATT/SDK init runs without blocking first frame; every failure
+  // is a logged state and the app runs with ads off.
+  AdsInit.start().then((_) => FullScreenAds.start());
+  runApp(ProviderScope(
+    overrides: [prefsProvider.overrideWithValue(prefs)],
+    child: const NclexRnApp(),
+  ));
 }

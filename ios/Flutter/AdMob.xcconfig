@@ -1,0 +1,4 @@
+// AdMob iOS application id. Replace with this app's real record once the
+// owner creates it in AdMob (API creation is permission-blocked); the
+// Google test id below only lets proof builds start the SDK.
+ADMOB_APP_ID = ca-app-pub-3940256099942544~1458002511
