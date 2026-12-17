@@ -22,6 +22,17 @@ class Store {
     await _p.setStringList(_wrongKey, [for (final i in w) '$i']);
   }
 
+  Set<int> get flagged =>
+      (_p.getStringList('flagged') ?? const []).map(int.parse).toSet();
+
+  Future<bool> toggleFlagged(int index) async {
+    final f = flagged;
+    final on = !f.contains(index);
+    on ? f.add(index) : f.remove(index);
+    await _p.setStringList('flagged', [for (final i in f) '$i']);
+    return on;
+  }
+
   int seen(String topic) => _p.getInt('seen_$topic') ?? 0;
   int correct(String topic) => _p.getInt('ok_$topic') ?? 0;
 

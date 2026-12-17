@@ -44,6 +44,15 @@ before store submission.
 8. **English only.** Answer: full English + Arabic UI and question bank,
    Latin digits in both.
 
+9. **Dead taps / freezing before feedback** (Muhammad's device test
+   2026-12-17: tapping a topic/question showed nothing). Answer in
+   1.1.1+3: topic cards start their 10 questions on tap with a clear play
+   button, answer feedback is instant and never waits on storage, any
+   question can be flagged for later review, Progress has a one-tap
+   weakest-topic drill, and results include a full answer-by-answer
+   review with teaching points. Proven by widget test + release-emulator
+   topic-tap step in tool/proof.py.
+
 ## Honest limits (do not oversell)
 - Bank is 199 questions per language (170 single + 29 Next-Gen), far
   smaller than UWorld/Archer/Kaplan. Listings state the real count and

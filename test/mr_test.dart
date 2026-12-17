@@ -11,6 +11,8 @@ void main() {
     await tester.pumpAndSettle();
     final btn = find.textContaining('Next-Gen practice');
     await tester.scrollUntilVisible(btn, 200);
+    await tester.ensureVisible(btn);
+    await tester.pumpAndSettle();
     await tester.tap(btn);
     await tester.pumpAndSettle();
     expect(find.text('Select all that apply'), findsOneWidget);

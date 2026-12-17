@@ -36,10 +36,10 @@ class _HomePageState extends ConsumerState<HomePage> {
   int tab = 0;
   String? topic; // null = all topics
 
-  List<int> _openIds({bool mrOnly = false, bool singleOnly = false}) {
+  List<int> _openIds({bool mrOnly = false, bool singleOnly = false, String? onlyTopic}) {
     final pro = ref.read(billingProvider).pro;
     final unlocks = ref.read(rewardedUnlocksProvider);
-    final topics = topic == null ? topicKeys : [topic!];
+    final topics = onlyTopic != null ? [onlyTopic] : topic == null ? topicKeys : [topic!];
     final ids = <int>[];
     for (final t in topics) {
       ids.addAll(FreeTier.openItemIds(t,
@@ -60,6 +60,14 @@ class _HomePageState extends ConsumerState<HomePage> {
     context.push('/quiz',
         extra: QuizArgs(
             items: [for (final id in chosen) QuizItem(id)], mode: mode));
+  }
+
+  /// Tapping a topic card starts its questions at once. It must never
+  /// look like a dead tap that only selects a chip off-screen.
+  void _startTopic(String t) {
+    setState(() => topic = t);
+    _start(_openIds(onlyTopic: t), QuizMode.practice,
+        take: AppConfig.practiceQuestions);
   }
 
   void _showLocked() {
@@ -157,7 +165,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     final unlocks = ref.watch(rewardedUnlocksProvider);
     final scheme = Theme.of(context).colorScheme;
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
       children: [
         Container(
           padding: const EdgeInsets.all(18),
@@ -207,7 +215,7 @@ class _HomePageState extends ConsumerState<HomePage> {
             topic: t,
             pro: pro,
             rewardedUnlocked: unlocks[t] ?? 0,
-            onTap: () => setState(() => topic = t),
+            onTap: () => _startTopic(t),
             onRewarded: () => _watchRewarded(t),
           ),
           const SizedBox(height: 10),
@@ -316,6 +324,24 @@ class _HomePageState extends ConsumerState<HomePage> {
           icon: const Icon(Icons.replay),
           label: Text(l.startReview),
         ),
+        const SizedBox(height: 28),
+        Text(l.flaggedTitle, style: Theme.of(context).textTheme.headlineSmall),
+        const SizedBox(height: 12),
+        Builder(builder: (_) {
+          final flagged = store.flagged.where(open.contains).toList();
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(flagged.isEmpty ? l.flaggedEmpty : l.reviewCount(flagged.length),
+                style: Theme.of(context).textTheme.bodyLarge),
+            const SizedBox(height: 20),
+            FilledButton.icon(
+              onPressed: flagged.isEmpty
+                  ? null
+                  : () => _start(flagged, QuizMode.review),
+              icon: const Icon(Icons.flag),
+              label: Text(l.startFlagged),
+            ),
+          ]);
+        }),
       ],
     );
   }
@@ -360,6 +386,20 @@ class _HomePageState extends ConsumerState<HomePage> {
             );
           }),
         ],
+        FilledButton.icon(
+          onPressed: () {
+            var weakest = topicKeys.first;
+            var lowest = 101;
+            for (final t in topicKeys) {
+              final r = store.readiness(t) ?? 0;
+              if (r < lowest) { lowest = r; weakest = t; }
+            }
+            _startTopic(weakest);
+          },
+          icon: const Icon(Icons.fitness_center),
+          label: Text(l.weakDrill),
+        ),
+        const SizedBox(height: 16),
         Text(l.readinessNote,
             style: Theme.of(context).textTheme.bodySmall),
       ],
@@ -396,6 +436,7 @@ class _TopicCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ListTile(
+              key: ValueKey('topic-card-$topic'),
               contentPadding: EdgeInsets.zero,
               leading: CircleAvatar(
                 backgroundColor: scheme.primaryContainer,
@@ -404,10 +445,9 @@ class _TopicCard extends StatelessWidget {
               title: Text(topicName(l, topic),
                   style: Theme.of(context).textTheme.titleMedium),
               subtitle: Text(
-                  '${l.freeOfTotal(free, total)} • ${l.openCount(open)}${locked > 0 ? ' • ${l.lockedCount(locked)}' : ''}'),
-              trailing: locked > 0
-                  ? const Icon(Icons.lock_outline)
-                  : const Icon(Icons.lock_open),
+                  '${l.tapToStart}\n${l.freeOfTotal(free, total)} • ${l.openCount(open)}${locked > 0 ? ' • ${l.lockedCount(locked)}' : ''}'),
+              trailing: Icon(Icons.play_circle_fill,
+                  size: 36, color: scheme.primary),
               onTap: onTap,
             ),
             LinearProgressIndicator(
