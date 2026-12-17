@@ -18,8 +18,8 @@ SHOTS = [
 ]
 
 def font(size, bold=True):
-    for p in ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-              "assets/fonts/Almarai-Bold.ttf"]:
+    for p in ["assets/fonts/Almarai-Bold.ttf",
+              "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"]:
         if os.path.exists(p):
             return ImageFont.truetype(p, size)
     return ImageFont.load_default()
@@ -29,8 +29,11 @@ def compose(cap, headline, path, w=1290, h=2796):
     d = ImageDraw.Draw(img)
     for (cx, cy, r) in [(w-100, 200, 420), (80, h-300, 480)]:
         d.ellipse([cx-r, cy-r, cx+r, cy+r], fill=(16, 140, 160))
+    rtl = any("\u0600" <= c <= "\u06ff" for c in headline)
     d.multiline_text((w//2, 260), headline, font=font(104),
-                     fill="white", anchor="mm", align="center", spacing=18)
+                     fill="white", anchor="mm", align="center", spacing=18,
+                     direction="rtl" if rtl else None,
+                     language="ar" if rtl else None)
     shot = Image.open(cap).convert("RGB")
     sw = int(w * 0.78); sh = int(shot.height * sw / shot.width)
     shot = shot.resize((sw, sh), Image.LANCZOS)
@@ -58,7 +61,10 @@ if os.path.exists(home):
                        ("ar", "NCLEX RN Prep 2027\n199 سؤالًا، 68 مجانيًا")]:
         img = Image.new("RGB", (1024, 500), (11, 114, 133))
         d = ImageDraw.Draw(img)
+        rtl = any("\u0600" <= c <= "\u06ff" for c in text)
         d.multiline_text((512, 250), text, font=font(64), fill="white",
-                         anchor="mm", align="center", spacing=14)
+                         anchor="mm", align="center", spacing=14,
+                         direction="rtl" if rtl else None,
+                         language="ar" if rtl else None)
         img.save(f"{OUT}/feature-{lang}.png")
         print(f"{OUT}/feature-{lang}.png")
