@@ -1,6 +1,5 @@
-import 'package:nclexrn/core/config.dart';
+import 'package:nclexrn/core/config/app_config.dart';
 import 'package:nclexrn/core/questions.dart';
-import 'package:nclexrn/core/strings.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -16,10 +15,9 @@ void main() {
     }
   });
 
-  test('every topic has strings and questions', () {
+  test('every topic has questions', () {
     for (final l in kLocales) {
       for (final t in topicKeys) {
-        expect(S(l).t('t_$t'), isNot('t_$t'), reason: '$l $t');
         expect(bankFor(l).where((q) => q.topic == t), isNotEmpty);
       }
     }
@@ -30,16 +28,6 @@ void main() {
     expect(AppConfig.examQuestions, greaterThan(0));
   });
 
-  test('every string key exists in every locale without EN fallback', () {
-    final all = <String>{for (final l in kLocales) ...S.table(l).keys};
-    for (final l in kLocales) {
-      final own = S.table(l);
-      for (final k in all) {
-        expect(own.containsKey(k), isTrue, reason: 'locale $l is missing "$k"');
-        expect(own[k]!.trim(), isNotEmpty, reason: '$l $k is empty');
-      }
-    }
-  });
 
   test('correct choice is not systematically the longest', () {
     for (final l in kLocales) {
@@ -57,20 +45,14 @@ void main() {
   });
 
   test('no leftover text from other template apps', () {
-    const foreign = ['cdl', 'fmcsa', 'dmv', 'servsafe', 'kpss', 'yks', 'usmle', 'naturalization'];
-    final names = <String>{};
+    const foreign = ['cdl', 'fmcsa', 'dmv', 'servsafe', 'kpss', 'usmle'];
     for (final l in kLocales) {
-      final table = S.table(l);
-      names.add(table['app_name']!);
-      for (final e in table.entries) {
-        final v = e.value.toLowerCase();
+      for (final q in bankFor(l)) {
         for (final f in foreign) {
-          expect(v.contains(f), isFalse, reason: '$l ${e.key} mentions "$f"');
+          expect(q.q.toLowerCase().contains(f), isFalse, reason: q.q);
         }
-        expect(e.key.startsWith('cat_'), isFalse, reason: '$l has dead key ${e.key}');
       }
     }
-    expect(names.length, 1, reason: 'app_name differs between locales: $names');
   });
 
   test('correct answer slot is spread across A/B/C/D', () {

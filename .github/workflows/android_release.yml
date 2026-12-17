@@ -1,0 +1,104 @@
+name: Android release (APK/AAB + Telegram)
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        required: true
+        default: '1.1.0'
+      version_code:
+        required: true
+        default: '2'
+      build_type:
+        required: true
+        default: 'apk'
+        type: choice
+        options: [apk, aab, both]
+      send_telegram:
+        required: false
+        default: false
+        type: boolean
+      telegram_note:
+        required: false
+        default: ''
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Prepare signing when secrets exist
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_STORE_PASSWORD: ${{ secrets.KEYSTORE_STORE_PASSWORD }}
+          KEYSTORE_KEY_PASSWORD: ${{ secrets.KEYSTORE_KEY_PASSWORD }}
+          KEYSTORE_KEY_ALIAS: ${{ secrets.KEYSTORE_KEY_ALIAS }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > android/app/upload-key.jks
+            {
+              echo "storePassword=$KEYSTORE_STORE_PASSWORD"
+              echo "keyPassword=${KEYSTORE_KEY_PASSWORD:-$KEYSTORE_STORE_PASSWORD}"
+              echo "keyAlias=$KEYSTORE_KEY_ALIAS"
+              echo "storeFile=upload-key.jks"
+            } > android/key.properties
+            echo "release signing configured"
+          else
+            echo "no keystore secret in this repo - debug-signed test APK"
+          fi
+      - name: Set version
+        run: |
+          sed -i "s/^version: .*/version: ${{ inputs.version_name }}+${{ inputs.version_code }}/" pubspec.yaml
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test test/
+      - name: Build
+        env:
+          RC_ANDROID_KEY: ${{ secrets.RC_ANDROID_KEY }}
+          ADMOB_APP_ID_ANDROID: ${{ secrets.ADMOB_APP_ID_ANDROID }}
+          ADMOB_BANNER_ANDROID: ${{ secrets.ADMOB_BANNER_ANDROID }}
+          ADMOB_REWARDED_ANDROID: ${{ secrets.ADMOB_REWARDED_ANDROID }}
+          ADMOB_INTERSTITIAL_ANDROID: ${{ secrets.ADMOB_INTERSTITIAL_ANDROID }}
+          ADMOB_APP_OPEN_ANDROID: ${{ secrets.ADMOB_APP_OPEN_ANDROID }}
+          ADMOB_NATIVE_ANDROID: ${{ secrets.ADMOB_NATIVE_ANDROID }}
+        run: |
+          DEFINES="--dart-define=RC_ANDROID_KEY=$RC_ANDROID_KEY --dart-define=ADMOB_APP_ID_ANDROID=$ADMOB_APP_ID_ANDROID --dart-define=ADMOB_BANNER_ANDROID=$ADMOB_BANNER_ANDROID --dart-define=ADMOB_REWARDED_ANDROID=$ADMOB_REWARDED_ANDROID --dart-define=ADMOB_INTERSTITIAL_ANDROID=$ADMOB_INTERSTITIAL_ANDROID --dart-define=ADMOB_APP_OPEN_ANDROID=$ADMOB_APP_OPEN_ANDROID --dart-define=ADMOB_NATIVE_ANDROID=$ADMOB_NATIVE_ANDROID"
+          if [ "${{ inputs.build_type }}" = "apk" ] || [ "${{ inputs.build_type }}" = "both" ]; then
+            flutter build apk --release --target-platform android-arm64 $DEFINES
+          fi
+          if [ "${{ inputs.build_type }}" = "aab" ] || [ "${{ inputs.build_type }}" = "both" ]; then
+            flutter build appbundle --release $DEFINES
+          fi
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: "v${{ inputs.version_name }}-${{ inputs.version_code }}"
+          name: "Release v${{ inputs.version_name }} (Build ${{ inputs.version_code }})"
+          files: |
+            build/app/outputs/bundle/release/*.aab
+            build/app/outputs/flutter-apk/*.apk
+          fail_on_unmatched_files: false
+      - name: Send APK to Telegram
+        if: ${{ inputs.send_telegram && inputs.build_type != 'aab' }}
+        env:
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+          TELEGRAM_SESSION: ${{ secrets.TELEGRAM_SESSION }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          pip install --quiet telethon
+          SEND_PATH="nclexrn-v${{ inputs.version_name }}+${{ inputs.version_code }}.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "$SEND_PATH"
+          python .github/scripts/send_to_telegram.py "$SEND_PATH" "🚀 nclexrn v${{ inputs.version_name }}+${{ inputs.version_code }} ${{ inputs.telegram_note }}"

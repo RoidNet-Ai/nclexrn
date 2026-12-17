@@ -1,0 +1,368 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/ads/fullscreen_ads.dart';
+import '../../core/answer_layout.dart';
+import '../../core/config/app_config.dart';
+import '../../core/questions.dart';
+import '../../core/state/app_state.dart';
+import '../../core/theme/app_theme.dart';
+import '../../l10n/gen/app_localizations.dart';
+
+enum QuizMode { practice, exam, review }
+
+/// One item: bank index for single-answer, index + 1000 for Next-Gen.
+class QuizItem {
+  const QuizItem(this.id);
+  final int id;
+  bool get isMr => id >= 1000;
+  String get topic => isMr ? bankMrEn[id - 1000].topic : bankEn[id].topic;
+}
+
+class QuizArgs {
+  const QuizArgs({required this.items, required this.mode});
+  final List<QuizItem> items;
+  final QuizMode mode;
+}
+
+String topicName(AppLocalizations l, String topic) => switch (topic) {
+      'sf' => l.topicSf,
+      'ba' => l.topicBa,
+      'ph' => l.topicPh,
+      'pa' => l.topicPa,
+      _ => l.topicEx,
+    };
+
+class QuizPage extends ConsumerStatefulWidget {
+  const QuizPage({super.key, required this.args});
+  final QuizArgs args;
+  @override
+  ConsumerState<QuizPage> createState() => _QuizPageState();
+}
+
+class _QuizPageState extends ConsumerState<QuizPage> {
+  int i = 0;
+  double points = 0;
+  int? picked;
+  final sel = <int>{};
+  bool submitted = false;
+  final domain = <String, List<double>>{};
+  Timer? _timer;
+  late int secondsLeft = AppConfig.examSeconds(widget.args.items.length);
+
+  bool get isExam => widget.args.mode == QuizMode.exam;
+  bool get finished => i >= widget.args.items.length;
+
+  @override
+  void initState() {
+    super.initState();
+    if (isExam) {
+      _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (!mounted) return;
+        if (secondsLeft <= 1) {
+          _finish();
+        } else {
+          setState(() => secondsLeft--);
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _finish() {
+    _timer?.cancel();
+    if (!mounted) return;
+    setState(() => i = widget.args.items.length);
+    _saveResult();
+  }
+
+  bool _saved = false;
+  void _saveResult() {
+    if (_saved || widget.args.items.isEmpty) return;
+    _saved = true;
+    final pct = (100 * points / widget.args.items.length).round();
+    if (isExam) ref.read(storeProvider).saveExam(pct);
+    ref.read(progressTickProvider.notifier).bump();
+  }
+
+  void _credit(String topic, double got) {
+    points += got;
+    (domain[topic] ??= [0, 0])[0] += got;
+    domain[topic]![1] += 1;
+  }
+
+  Future<void> _pick(QuizItem it, Q q, int c) async {
+    if (picked != null) return;
+    final ok = c == q.answer;
+    await ref.read(storeProvider).record(q.topic, it.id, ok);
+    if (!mounted) return;
+    setState(() {
+      picked = c;
+      _credit(q.topic, ok ? 1 : 0);
+    });
+  }
+
+  Future<void> _submitMr(QuizItem it, Qmr mr) async {
+    if (submitted || sel.isEmpty) return;
+    final score = mrScore(sel, mr.answers);
+    await ref.read(storeProvider).record(mr.topic, it.id, score >= 1.0);
+    if (!mounted) return;
+    setState(() {
+      submitted = true;
+      _credit(mr.topic, score);
+    });
+  }
+
+  void _next() {
+    setState(() {
+      i++;
+      picked = null;
+      sel.clear();
+      submitted = false;
+    });
+    if (finished) {
+      _timer?.cancel();
+      _saveResult();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final locale = ref.watch(localeProvider);
+    if (finished) return _results(context, l);
+    final it = widget.args.items[i];
+    final answered = it.isMr ? submitted : picked != null;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l.questionOf(i + 1, widget.args.items.length)),
+        actions: [
+          if (isExam)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 16),
+              child: Center(
+                child: Text(
+                  l.timeLeft(
+                    '${secondsLeft ~/ 60}',
+                    (secondsLeft % 60).toString().padLeft(2, '0'),
+                  ),
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+            ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          LinearProgressIndicator(
+            value: (i + (answered ? 1 : 0)) / widget.args.items.length,
+            minHeight: 8,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          const SizedBox(height: 16),
+          if (it.isMr)
+            _mrBody(context, l, locale, it)
+          else
+            _qBody(context, l, locale, it),
+          const SizedBox(height: 20),
+          if (answered)
+            FilledButton(
+              onPressed: _next,
+              child: Text(
+                  i + 1 >= widget.args.items.length ? l.done : l.next),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _qBody(BuildContext context, AppLocalizations l, String locale,
+      QuizItem it) {
+    final q = bankFor(locale)[it.id].laidOut(it.id);
+    final teach = (locale == 'ar' ? teachAr : teachEn)[it.id];
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Chip(label: Text(topicName(l, q.topic))),
+        const SizedBox(height: 12),
+        Text(q.q, style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 16),
+        for (var c = 0; c < q.choices.length; c++) ...[
+          Card(
+            color: picked == null
+                ? null
+                : c == q.answer
+                    ? scheme.primaryContainer
+                    : c == picked
+                        ? scheme.errorContainer
+                        : null,
+            child: ListTile(
+              minTileHeight: 60,
+              leading: CircleAvatar(child: Text('${c + 1}')),
+              title: Text(q.choices[c],
+                  style: Theme.of(context).textTheme.bodyLarge),
+              trailing: picked == null
+                  ? null
+                  : c == q.answer
+                      ? const Icon(Icons.check_circle)
+                      : c == picked
+                          ? const Icon(Icons.cancel)
+                          : null,
+              onTap: picked == null ? () => _pick(it, q, c) : null,
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
+        if (picked != null) ...[
+          const SizedBox(height: 8),
+          Text(l.whyTitle, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          for (var c = 0; c < q.choices.length; c++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text('${c + 1}. ${q.expl[c]}'),
+            ),
+          const SizedBox(height: 8),
+          Card(
+            color: scheme.secondaryContainer,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Text('${l.teachPoint}: $teach'),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _mrBody(BuildContext context, AppLocalizations l, String locale,
+      QuizItem it) {
+    final mr = mrBankFor(locale)[it.id - 1000];
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(spacing: 8, children: [
+          Chip(label: Text(topicName(l, mr.topic))),
+          Chip(
+            avatar: const Icon(Icons.checklist, size: 18),
+            label: Text(l.nextGen),
+          ),
+        ]),
+        const SizedBox(height: 12),
+        Text(mr.q, style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 8),
+        Text(l.selectAll, style: Theme.of(context).textTheme.titleMedium),
+        Text(l.mrNote, style: Theme.of(context).textTheme.bodyMedium),
+        const SizedBox(height: 16),
+        for (var c = 0; c < mr.choices.length; c++) ...[
+          Card(
+            color: !submitted
+                ? null
+                : mr.answers.contains(c)
+                    ? scheme.primaryContainer
+                    : sel.contains(c)
+                        ? scheme.errorContainer
+                        : null,
+            child: CheckboxListTile(
+              value: sel.contains(c),
+              onChanged: submitted
+                  ? null
+                  : (v) => setState(
+                      () => v == true ? sel.add(c) : sel.remove(c)),
+              title: Text(mr.choices[c],
+                  style: Theme.of(context).textTheme.bodyLarge),
+              controlAffinity: ListTileControlAffinity.leading,
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
+        if (!submitted)
+          FilledButton(
+            onPressed: sel.isEmpty ? null : () => _submitMr(it, mr),
+            child: Text(l.submit),
+          ),
+        if (submitted) ...[
+          const SizedBox(height: 8),
+          Text(l.whyTitle, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          for (var c = 0; c < mr.choices.length; c++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text('${c + 1}. ${mr.expl[c]}'),
+            ),
+          const SizedBox(height: 8),
+          Card(
+            color: scheme.secondaryContainer,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Text('${l.teachPoint}: ${mr.teach}'),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _results(BuildContext context, AppLocalizations l) {
+    final total = widget.args.items.length;
+    final pct = total == 0 ? 0 : (100 * points / total).round();
+    final scheme = Theme.of(context).colorScheme;
+    return Scaffold(
+      appBar: AppBar(title: Text(l.yourScore)),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          EcgLine(color: scheme.primary),
+          const SizedBox(height: 16),
+          Center(
+            child: Text('$pct%',
+                style: Theme.of(context)
+                    .textTheme
+                    .displayMedium
+                    ?.copyWith(fontWeight: FontWeight.w800)),
+          ),
+          Center(
+            child: Text(
+              pct >= AppConfig.passPercent ? l.passed : l.notPassed,
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  color: pct >= AppConfig.passPercent
+                      ? scheme.primary
+                      : scheme.error),
+            ),
+          ),
+          const SizedBox(height: 24),
+          Text(l.scoreByTopic,
+              style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          for (final t in topicKeys)
+            if (domain[t] != null)
+              ListTile(
+                title: Text(topicName(l, t)),
+                trailing: Text(
+                    '${(100 * domain[t]![0] / domain[t]![1]).round()}%'),
+              ),
+          const SizedBox(height: 24),
+          FilledButton(
+            onPressed: () {
+              // Natural break: leaving results may show an interstitial.
+              FullScreenAds.maybeShowInterstitial();
+              context.go('/');
+            },
+            child: Text(l.backHome),
+          ),
+        ],
+      ),
+    );
+  }
+}

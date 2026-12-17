@@ -1,24 +1,20 @@
-NCLEX-RN Prep helps you review for the NCLEX-RN on your phone.
+Practice for the NCLEX-RN with clear reasons for every answer.
 
-✅ ORIGINAL PRACTICE QUESTIONS on safety and infection control, assessment, pharmacology, priority care and how the exam works
-✅ RATIONALE FOR EVERY OPTION: see why the right answer is right and why each wrong option does not fit
-✅ NEXT-GEN PRACTICE: select-all-that-apply items with partial credit and a teaching point after every answer
-✅ MOCK EXAM of 25 mixed questions in 40 minutes with a readiness score and per-topic report
-✅ REAL EXAM FACTS from the official NCSBN 2026 test plan inside the app
-✅ MISTAKES REVIEW: wrong answers are saved so you can retry them until they stick
-✅ READINESS BARS for each topic so you know what to study next
-✅ English and Arabic interface
-✅ Works offline after install
+✅ 199 ORIGINAL QUESTIONS per language: 170 single-answer + 29 Next-Gen select-all-that-apply
+✅ RATIONALE FOR EVERY OPTION, plus a teaching point after every question
+✅ 5 TOPICS: safety and infection control, assessment and basics, pharmacology, priority and emergencies, the NCLEX-RN exam
+✅ FREE TO START: 35% of every topic is free (68 questions). Watch a video to open 10 more, or go Pro
+✅ MOCK EXAM: 25 mixed questions in 40 minutes, score by topic
+✅ MISTAKES REVIEW: wrong questions return until you answer them correctly
+✅ READINESS BARS per topic, so you know what to study next
+✅ REAL EXAM FACTS from the NCSBN 2026 test plan (85-150 adaptive questions, no fixed pass percentage)
+✅ English and Arabic, works offline, no account needed
 
-HOW TO USE IT
-1. Pick a topic and practise in short sessions.
-2. Read the rationale after every answer.
-3. Take a timed mock when you feel ready.
-4. Open Mistakes review and fix weak topics.
+Pro opens every question and removes ads: weekly, monthly, yearly or lifetime plans, prices shown in the app before you buy.
 
-ABOUT THE QUESTIONS
-All questions are original and written for this app. Facts are checked against official sources such as the NCSBN test plan, CDC, NIH and MedlinePlus. The bank is still growing and we add questions in updates. The real exam has no fixed pass percentage, so the mock readiness score is only a study guide.
+The bank is growing and we add questions in updates. The mock target of 70% is an app study guide, not a prediction of your real result.
 
-This is an independent study app. It is not affiliated with or endorsed by NCSBN. NCLEX is a registered trademark of NCSBN. It is a study aid, not clinical advice. For exam rules and registration, use the official NCSBN site.
+Independent study app. Not affiliated with or endorsed by NCSBN. NCLEX is a registered trademark of NCSBN. Questions are original study aids, not clinical advice and not a substitute for official study material.
 
-The app is free and shows ads.
+Terms of Use (EULA): https://roidnet.com/links/app-terms.html
+Privacy Policy: https://roidnet.com/links/app-privacy.html
