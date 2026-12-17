@@ -12,18 +12,51 @@
   "nextGen": "Next-Gen practice",
   "nextGenNote": "Select all that apply, like the real exam",
   "freeOfTotal": "{free} free of {total} questions",
-  "@freeOfTotal": {"placeholders": {"free": {"type": "int"}, "total": {"type": "int"}}},
+  "@freeOfTotal": {
+    "placeholders": {
+      "free": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "openCount": "{open} open",
-  "@openCount": {"placeholders": {"open": {"type": "int"}}},
+  "@openCount": {
+    "placeholders": {
+      "open": {
+        "type": "int"
+      }
+    }
+  },
   "lockedCount": "{locked} locked",
-  "@lockedCount": {"placeholders": {"locked": {"type": "int"}}},
+  "@lockedCount": {
+    "placeholders": {
+      "locked": {
+        "type": "int"
+      }
+    }
+  },
   "proUnlockAll": "Pro opens every question and removes ads",
   "seePro": "See Pro plans",
   "watchAdUnlock": "Watch a video, open +{count} questions",
-  "@watchAdUnlock": {"placeholders": {"count": {"type": "int"}}},
+  "@watchAdUnlock": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "adNotReady": "No video is ready now. Try again in a moment.",
   "unlockedNow": "Done. {count} more questions are open in this topic.",
-  "@unlockedNow": {"placeholders": {"count": {"type": "int"}}},
+  "@unlockedNow": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "chooseTopic": "Choose a topic",
   "allTopics": "All topics",
   "topicSf": "Safety and infection control",
@@ -34,26 +67,74 @@
   "disclaimer": "Independent study app. Not affiliated with or endorsed by NCSBN. NCLEX is a registered trademark of NCSBN. Questions are original study aids, not clinical advice and not a substitute for official study material. Always follow your facility policy and current references.",
   "examTitle": "Mock exam",
   "examIntro": "{count} questions, {minutes} minutes. Target: {percent}%.",
-  "@examIntro": {"placeholders": {"count": {"type": "int"}, "minutes": {"type": "int"}, "percent": {"type": "int"}}},
+  "@examIntro": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
   "startExam": "Start mock exam",
   "lastBest": "Last: {last}%   Best: {best}%",
-  "@lastBest": {"placeholders": {"last": {"type": "int"}, "best": {"type": "int"}}},
+  "@lastBest": {
+    "placeholders": {
+      "last": {
+        "type": "int"
+      },
+      "best": {
+        "type": "int"
+      }
+    }
+  },
   "examFactsTitle": "The real NCLEX-RN (NCSBN, 2026 test plan)",
   "examFacts": "A computer adaptive test: 85 to 150 questions in up to 5 hours, with no fixed percentage pass mark. Next-Gen questions include case studies and select-all-that-apply, scored with 0/1, +/- or rationale rules. Category shares: Management of Care 15-21%, Safety and Infection Prevention and Control 10-16%, Health Promotion and Maintenance 6-12%, Psychosocial Integrity 6-12%, Basic Care and Comfort 6-12%, Pharmacological and Parenteral Therapies 13-19%, Reduction of Risk Potential 9-15%, Physiological Adaptation 11-17%. This mock is a fixed practice quiz with an app target of 70%. It does not predict your real result.",
   "reviewTitle": "Mistakes review",
   "reviewEmpty": "No mistakes yet. Questions you miss appear here until you answer them correctly.",
   "reviewCount": "{count} questions to review",
-  "@reviewCount": {"placeholders": {"count": {"type": "int"}}},
+  "@reviewCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "startReview": "Review mistakes",
   "readiness": "Your readiness",
   "readyAt": "Ready at {percent}%",
-  "@readyAt": {"placeholders": {"percent": {"type": "int"}}},
+  "@readyAt": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
   "notStarted": "not started",
   "overallEstimate": "Overall: {value}",
-  "@overallEstimate": {"placeholders": {"value": {"type": "String"}}},
+  "@overallEstimate": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "readinessNote": "This is an app estimate from your practice. It is not a prediction of your real exam result.",
   "questionOf": "Question {current} of {total}",
-  "@questionOf": {"placeholders": {"current": {"type": "int"}, "total": {"type": "int"}}},
+  "@questionOf": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "selectAll": "Select all that apply",
   "submit": "Submit",
   "next": "Next",
@@ -68,7 +149,16 @@
   "scoreByTopic": "Score by topic",
   "backHome": "Back to home",
   "timeLeft": "{minutes}:{seconds}",
-  "@timeLeft": {"placeholders": {"minutes": {"type": "String"}, "seconds": {"type": "String"}}},
+  "@timeLeft": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
   "onboarding1Title": "Practice like the real exam",
   "onboarding1Body": "Original NCLEX-RN style questions, including Next-Gen select-all-that-apply, with a clear reason for every answer choice.",
   "onboarding2Title": "Learn from every mistake",
@@ -106,5 +196,15 @@
   "lockedBody": "You finished the open questions in this topic. Watch a video to open 10 more, or go Pro to open everything.",
   "notNow": "Not now",
   "proActive": "Pro is active. Thank you!",
-  "adLabel": "Ad"
+  "adLabel": "Ad",
+  "tapToStart": "Tap to start 10 questions",
+  "flagQuestion": "Flag for review",
+  "flaggedTitle": "Flagged questions",
+  "flaggedEmpty": "Tap the flag on any question to save it here.",
+  "startFlagged": "Review flagged",
+  "weakDrill": "Train my weakest topic",
+  "reviewAnswers": "Review your answers",
+  "yourAnswer": "Your answer",
+  "correctMark": "Correct",
+  "wrongMark": "Not correct"
 }
