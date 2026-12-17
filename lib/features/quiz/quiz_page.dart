@@ -50,6 +50,7 @@ class _QuizPageState extends ConsumerState<QuizPage> {
   final sel = <int>{};
   bool submitted = false;
   final domain = <String, List<double>>{};
+  final outcomes = <({QuizItem item, double score, String pickedText, String correctText, String teach})>[];
   Timer? _timer;
   late int secondsLeft = AppConfig.examSeconds(widget.args.items.length);
 
@@ -99,26 +100,35 @@ class _QuizPageState extends ConsumerState<QuizPage> {
     domain[topic]![1] += 1;
   }
 
-  Future<void> _pick(QuizItem it, Q q, int c) async {
+  void _pick(QuizItem it, Q q, int c) {
     if (picked != null) return;
     final ok = c == q.answer;
-    await ref.read(storeProvider).record(q.topic, it.id, ok);
-    if (!mounted) return;
+    // Instant feedback first: a tap must never wait on storage.
     setState(() {
       picked = c;
       _credit(q.topic, ok ? 1 : 0);
+      outcomes.add((item: it, score: ok ? 1 : 0,
+          pickedText: q.choices[c], correctText: q.choices[q.answer],
+          teach: (Localizations.localeOf(context).languageCode == 'ar'
+              ? teachAr : teachEn)[it.id]));
     });
+    unawaited(ref.read(storeProvider).record(q.topic, it.id, ok)
+        .catchError((_) {}));
   }
 
-  Future<void> _submitMr(QuizItem it, Qmr mr) async {
+  void _submitMr(QuizItem it, Qmr mr) {
     if (submitted || sel.isEmpty) return;
     final score = mrScore(sel, mr.answers);
-    await ref.read(storeProvider).record(mr.topic, it.id, score >= 1.0);
-    if (!mounted) return;
     setState(() {
       submitted = true;
       _credit(mr.topic, score);
+      outcomes.add((item: it, score: score,
+          pickedText: [for (final c in sel) mr.choices[c]].join(' • '),
+          correctText: [for (final c in mr.answers) mr.choices[c]].join(' • '),
+          teach: mr.teach));
     });
+    unawaited(ref.read(storeProvider)
+        .record(mr.topic, it.id, score >= 1.0).catchError((_) {}));
   }
 
   void _next() {
@@ -145,6 +155,16 @@ class _QuizPageState extends ConsumerState<QuizPage> {
       appBar: AppBar(
         title: Text(l.questionOf(i + 1, widget.args.items.length)),
         actions: [
+          IconButton(
+            key: const ValueKey('flag-question'),
+            tooltip: l.flagQuestion,
+            icon: Icon(ref.watch(storeProvider).flagged.contains(it.id)
+                ? Icons.flag : Icons.flag_outlined),
+            onPressed: () async {
+              await ref.read(storeProvider).toggleFlagged(it.id);
+              if (mounted) setState(() {});
+            },
+          ),
           if (isExam)
             Padding(
               padding: const EdgeInsetsDirectional.only(end: 16),
@@ -207,6 +227,7 @@ class _QuizPageState extends ConsumerState<QuizPage> {
                         ? scheme.errorContainer
                         : null,
             child: ListTile(
+              key: ValueKey('choice-$c'),
               minTileHeight: 60,
               leading: CircleAvatar(child: Text('${c + 1}')),
               title: Text(q.choices[c],
@@ -352,6 +373,22 @@ class _QuizPageState extends ConsumerState<QuizPage> {
                 trailing: Text(
                     '${(100 * domain[t]![0] / domain[t]![1]).round()}%'),
               ),
+          const SizedBox(height: 24),
+          Text(l.reviewAnswers,
+              style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          for (var n = 0; n < outcomes.length; n++)
+            Card(child: ExpansionTile(
+              leading: Icon(
+                  outcomes[n].score >= 1 ? Icons.check_circle : Icons.cancel,
+                  color: outcomes[n].score >= 1 ? scheme.primary : scheme.error),
+              title: Text('${n + 1}. ${outcomes[n].score >= 1 ? l.correctMark : l.wrongMark}'),
+              children: [
+                ListTile(title: Text('${l.yourAnswer}: ${outcomes[n].pickedText}')),
+                ListTile(title: Text('${l.correctAnswer} ${outcomes[n].correctText}')),
+                ListTile(title: Text('${l.teachPoint}: ${outcomes[n].teach}')),
+              ],
+            )),
           const SizedBox(height: 24),
           FilledButton(
             onPressed: () {
