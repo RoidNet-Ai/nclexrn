@@ -23,6 +23,18 @@ void main() {
     }
   });
 
+  test('bank size is 728 per language with no duplicate stems', () {
+    expect(bankEn.length, 664);
+    expect(bankAr.length, 664);
+    expect(bankMrEn.length, 64);
+    expect(bankMrAr.length, 64);
+    expect(bankEn.length + bankMrEn.length, 728);
+    final stems = bankEn.map((q) => q.q.trim().toLowerCase()).toList();
+    expect(stems.toSet().length, stems.length);
+    final mrStems = bankMrEn.map((q) => q.q.trim().toLowerCase()).toList();
+    expect(mrStems.toSet().length, mrStems.length);
+  });
+
   test('exam rule is consistent', () {
     expect(AppConfig.passPercent, inInclusiveRange(1, 100));
     expect(AppConfig.examQuestions, greaterThan(0));

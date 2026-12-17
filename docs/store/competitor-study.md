@@ -101,3 +101,13 @@ comparison (checked 2026-12-12). Recheck prices before submission.
 ## Update 2026-12-17
 
 Bank expanded from 199 to 299 questions per language (270 single-answer + 29 Next-Gen), 100 new original clinical-scenario questions across all 5 rooms, EN+AR with per-option rationales and teaching points. Free tier is now 103 questions (35% per room). Still smaller than UWorld/Archer banks (thousands); differentiation remains Arabic help, offline, per-option rationales, weakest-room drill, and price.
+
+Update 2026-12-17 (1.4.0+6): bank expanded again from 299 to 728 questions
+per language (664 single-answer + 64 Next-Gen select-all-that-apply), 429 new
+original EN+AR items across all 5 rooms with per-option rationales and
+teaching points. Free tier is now 252 questions (35% per room, capped at
+100 per room). Per room totals: safety 147, basics 139, pharmacology 154,
+priority/emergencies 147, exam/psychosocial 141. Still smaller than
+UWorld/Archer banks (thousands) - no numeric superiority claim; the edge
+remains Arabic help, patient-rounds identity, per-option rationales,
+teaching points, weakest-room drill, offline use and price.

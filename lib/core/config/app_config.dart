@@ -8,7 +8,7 @@ class AppConfig {
   static const String packageSuffix = 'nclexrn';
   static const String appNameEn = 'NCLEX-RN Prep';
   static const String appNameAr = 'NCLEX-RN Prep';
-  static const String storeTitle = 'NCLEX RN Rounds: 299 Qs';
+  static const String storeTitle = 'NCLEX RN Rounds: 728 Qs';
   static const String developerName = 'RoidNet';
   static const bool isReligiousApp = false;
   static const String feedbackCollection = 'feedback';
