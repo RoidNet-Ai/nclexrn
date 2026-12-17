@@ -1,8 +1,6 @@
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart'
-    hide GlobalMaterialLocalizations, GlobalWidgetsLocalizations, GlobalCupertinoLocalizations;
+import 'package:material_ui/material_ui.dart';
 
 import 'core/ads/fullscreen_ads.dart';
 import 'core/billing/billing.dart';
@@ -19,9 +17,9 @@ final _routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: ref.read(firstRunProvider).onboarded ? '/' : '/onboarding',
     routes: [
-      GoRoute(path: '/', builder: (_, __) => const HomePage()),
+      GoRoute(path: '/', builder: (_, _) => const HomePage()),
       GoRoute(
-          path: '/onboarding', builder: (_, __) => const OnboardingPage()),
+          path: '/onboarding', builder: (_, _) => const OnboardingPage()),
       GoRoute(
         path: '/paywall',
         builder: (_, state) => PaywallPage(
@@ -31,7 +29,7 @@ final _routerProvider = Provider<GoRouter>((ref) {
         path: '/quiz',
         builder: (_, state) => QuizPage(args: state.extra as QuizArgs),
       ),
-      GoRoute(path: '/settings', builder: (_, __) => const SettingsPage()),
+      GoRoute(path: '/settings', builder: (_, _) => const SettingsPage()),
     ],
   );
 });
@@ -55,11 +53,9 @@ class NclexRnApp extends ConsumerWidget {
       darkTheme: appTheme(Brightness.dark),
       locale: Locale(locale),
       supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: const [
+      localizationsDelegates: [
         AppLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ],
       routerConfig: router,
     );
