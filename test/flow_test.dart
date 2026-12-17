@@ -86,14 +86,19 @@ void main() {
     await tester.pumpWidget(
         await appWith({'onboarded': true, 'paywall_shown': true}));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Start practice'), 200);
+    await tester.ensureVisible(find.text('Start practice'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Start practice'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Question 1 of'), findsOneWidget);
-    await tester.tap(find.byType(ListTile).first);
+    await tester.ensureVisible(find.byKey(const ValueKey('choice-0')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('choice-0')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Why each answer?'));
     expect(find.text('Why each answer?'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Next'), 200);
+    await tester.ensureVisible(find.text('Next'));
+    await tester.pumpAndSettle();
     expect(find.text('Next'), findsOneWidget);
   });
 
@@ -102,6 +107,7 @@ void main() {
     await tester.pumpWidget(
         await appWith({'onboarded': true, 'paywall_shown': true}));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('topic-card-sf')), 200);
     await tester.ensureVisible(find.byKey(const ValueKey('topic-card-sf')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('topic-card-sf')));
