@@ -94,5 +94,15 @@
   "lockedBody": "أنهيت الأسئلة المفتوحة في هذا الموضوع. شاهد فيديو لفتح 10 أسئلة إضافية، أو اشترك في Pro لفتح كل شيء.",
   "notNow": "ليس الآن",
   "proActive": "Pro مفعّل. شكرًا لك!",
-  "adLabel": "إعلان"
+  "adLabel": "إعلان",
+  "tapToStart": "اضغط لبدء 10 أسئلة",
+  "flagQuestion": "علّم للمراجعة",
+  "flaggedTitle": "الأسئلة المعلّمة",
+  "flaggedEmpty": "اضغط العلم في أي سؤال لحفظه هنا.",
+  "startFlagged": "راجع المعلّمة",
+  "weakDrill": "درّب أضعف موضوع عندي",
+  "reviewAnswers": "راجع إجاباتك",
+  "yourAnswer": "إجابتك",
+  "correctMark": "صحيحة",
+  "wrongMark": "غير صحيحة"
 }
