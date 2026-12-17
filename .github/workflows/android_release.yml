@@ -59,7 +59,8 @@ jobs:
             echo "no keystore secret in this repo - debug-signed test APK"
           fi
       - name: Set version
-        run: sed -i "s/^version: .*/version: ${{ inputs.version_name }}+${{ inputs.version_code }}/" pubspec.yaml
+        run: |
+          sed -i "s/^version: .*/version: ${{ inputs.version_name }}+${{ inputs.version_code }}/" pubspec.yaml
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test test/
