@@ -86,6 +86,7 @@ void main() {
     await tester.pumpWidget(
         await appWith({'onboarded': true, 'paywall_shown': true}));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Start practice'), 200);
     await tester.ensureVisible(find.text('Start practice'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Start practice'));
