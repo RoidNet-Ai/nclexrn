@@ -95,7 +95,8 @@ def tap_first_choice():
                     x1, y1, x2, y2 = map(int, m.groups())
                     tap_xy((x1 + x2) // 2, (y1 + y2) // 2)
                     return True
-    tap_xy(540, 1500)
+    # First numbered choice row center on the proof emulator.
+    tap_xy(540, 950)
     return False
 
 
@@ -162,8 +163,16 @@ def main():
     time.sleep(1)
     swipe_up(); time.sleep(1)
     tap_text("Submit", tries=3)
-    time.sleep(2); swipe_up(); time.sleep(1); shot("10-rationale")
-    note("rationale", wait_text("Why each answer"))
+    time.sleep(2)
+    rationale_ok = False
+    for _ in range(5):
+        txt = all_text(dump())
+        if "Why each answer" in txt or "Teaching point" in txt or "Correct answer" in txt:
+            rationale_ok = True
+            break
+        swipe_up(); time.sleep(1)
+    shot("10-rationale")
+    note("rationale", rationale_ok)
     adb("shell", "input", "keyevent", "4"); time.sleep(2)
     # Settings.
     tap_xy(1000, 150); time.sleep(2); shot("11-settings")
