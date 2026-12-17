@@ -71,6 +71,19 @@ def swipe_up():
     adb("shell", "input", "swipe", "540", "1800", "540", "700", "400")
     time.sleep(1)
 
+def close_fullscreen_ad(tries=20):
+    """Close a fullscreen test ad (rewarded/interstitial/app-open).
+    The close X appears top-end after the video; never press Back while
+    the app itself is in front, that would exit to the launcher."""
+    for _ in range(tries):
+        txt = all_text(dump())
+        if "Install" not in txt and "Congratulations" not in txt:
+            return True
+        tap_xy(1020, 170)
+        time.sleep(2)
+    return "Install" not in all_text(dump())
+
+
 def main():
     adb("shell", "pm", "clear", PKG)
     adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
@@ -107,9 +120,8 @@ def main():
     time.sleep(8); shot("07-rewarded")
     txt = all_text(dump())
     note("rewarded-shown", "Test Ad" in txt or "Reward" in txt or "Close" in txt, txt[:200])
-    # Close rewarded (top-right X on test ads) then back if needed.
-    tap_xy(1000, 120); time.sleep(2)
-    adb("shell", "input", "keyevent", "4"); time.sleep(2)
+    # Close rewarded (top-right X appears after the test video).
+    close_fullscreen_ad()
     shot("08-after-rewarded")
     # Practice flow: tapping a topic card itself must open questions.
     for _ in range(4):
@@ -121,14 +133,7 @@ def main():
     time.sleep(2)
     # An interstitial may legitimately appear at this natural break;
     # close it and the quiz must be underneath.
-    for _ in range(3):
-        if find(dump(), "Question 1 of"):
-            break
-        if "Test Ad" in all_text(dump()):
-            tap_xy(1000, 120); time.sleep(2)
-            adb("shell", "input", "keyevent", "4"); time.sleep(2)
-        else:
-            time.sleep(1)
+    close_fullscreen_ad(tries=6)
     shot("09-quiz")
     note("topic-tap-opens-quiz", wait_text("Question 1 of"))
     note("quiz-open", find(dump(), "Question 1 of") is not None)
@@ -162,8 +167,7 @@ def main():
     time.sleep(6); shot("12-appopen")
     txt = all_text(dump())
     note("appopen-or-home", "Test Ad" in txt or "NCLEX" in txt, txt[:200])
-    tap_xy(1000, 120); time.sleep(1)
-    adb("shell", "input", "keyevent", "4"); time.sleep(1)
+    close_fullscreen_ad(tries=6)
     # Launcher icon.
     adb("shell", "input", "keyevent", "3"); time.sleep(2); shot("13-launcher")
     log = adb("logcat", "-d", timeout=60).stdout
