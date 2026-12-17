@@ -53,6 +53,23 @@ Future<Widget> appWith(Map<String, Object> values, {FakeStore? store}) async {
   );
 }
 
+
+Future<void> answerFirst(WidgetTester tester) async {
+  if (find.byType(Checkbox).evaluate().isNotEmpty) {
+    await tester.tap(find.byType(Checkbox).first);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Submit'), 200);
+    await tester.ensureVisible(find.text('Submit'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Submit'));
+  } else {
+    await tester.ensureVisible(find.byKey(const ValueKey('choice-0')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('choice-0')));
+  }
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('onboarding then paywall once, close shows discount, close goes home',
       (tester) async {
@@ -92,10 +109,8 @@ void main() {
     await tester.tap(find.text('Start practice'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Question 1 of'), findsOneWidget);
-    await tester.ensureVisible(find.byKey(const ValueKey('choice-0')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('choice-0')));
-    await tester.pumpAndSettle();
+    await answerFirst(tester);
+    await tester.scrollUntilVisible(find.text('Why each answer?'), 200);
     await tester.ensureVisible(find.text('Why each answer?'));
     expect(find.text('Why each answer?'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Next'), 200);
@@ -115,8 +130,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('topic-card-sf')));
     await tester.pumpAndSettle();
     expect(find.textContaining('Question 1 of'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('choice-0')));
-    await tester.pump();
+    await answerFirst(tester);
+    await tester.scrollUntilVisible(find.text('Why each answer?'), 200);
     expect(find.text('Why each answer?'), findsOneWidget);
   });
 
