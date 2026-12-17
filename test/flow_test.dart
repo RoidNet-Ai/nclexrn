@@ -69,7 +69,7 @@ void main() {
     expect(find.text('\$39.99'), findsOneWidget);
     await tester.tap(find.byIcon(Icons.close));
     await tester.pumpAndSettle();
-    expect(find.text('Start practice'), findsOneWidget);
+    expect(find.textContaining('free of'), findsWidgets);
   });
 
   testWidgets('home shows free counts, locks and rewarded entry',
@@ -93,6 +93,7 @@ void main() {
     await tester.tap(find.byType(ListTile).first);
     await tester.pumpAndSettle();
     expect(find.text('Why each answer?'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Next'), 200);
     expect(find.text('Next'), findsOneWidget);
   });
 

@@ -13,10 +13,10 @@ void main() {
     await tester.scrollUntilVisible(btn, 200);
     await tester.tap(btn);
     await tester.pumpAndSettle();
-    expect(find.byType(CheckboxListTile), findsWidgets);
+    expect(find.text('Select all that apply'), findsOneWidget);
     expect(find.text('Submit'), findsOneWidget);
     expect(find.textContaining('Partial credit'), findsOneWidget);
-    await tester.tap(find.byType(CheckboxListTile).first);
+    await tester.tap(find.byType(Checkbox).first);
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Submit'), 200);
     await tester.tap(find.text('Submit'));

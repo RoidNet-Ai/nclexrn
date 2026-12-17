@@ -14,8 +14,9 @@ void main() {
     await tester.tap(find.text('العربية'));
     await tester.pumpAndSettle();
     expect(find.text('الإعدادات'), findsOneWidget);
-    await tester.pageBack();
+    await tester.tap(find.byIcon(Icons.arrow_back));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('ابدأ التدريب'), 200);
     expect(find.text('ابدأ التدريب'), findsOneWidget);
   });
 }

@@ -45,9 +45,9 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     final l = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final pages = [
-      (Icons.favorite, l.onboard1Title, l.onboard1Body),
-      (Icons.replay_circle_filled, l.onboard2Title, l.onboard2Body),
-      (Icons.lock_open, l.onboard3Title, l.onboard3Body),
+      (Icons.favorite, l.onboarding1Title, l.onboarding1Body),
+      (Icons.replay_circle_filled, l.onboarding2Title, l.onboarding2Body),
+      (Icons.lock_open, l.onboarding3Title, l.onboarding3Body),
     ];
     return Scaffold(
       body: SafeArea(
