@@ -4,9 +4,27 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nclexrn/core/ads/ad_config.dart';
 
 void main() {
-  test('ads stay off without injected unit ids (fail-closed)', () {
-    // No --dart-define in tests: nothing may fall back to another app.
-    expect(AdConfig.isConfigured, isFalse);
+  test('real AdMob ids are pinned and configured', () {
+    // No --dart-define in tests: the committed defaultValue ids are this
+    // app's real records, never Google's test publisher.
+    expect(AdConfig.isConfigured, isTrue);
+    for (final id in [
+      AdConfig.androidAppId,
+      AdConfig.iosAppId,
+      AdConfig.androidBannerUnitId,
+      AdConfig.iosBannerUnitId,
+      AdConfig.androidRewardedUnitId,
+      AdConfig.iosRewardedUnitId,
+      AdConfig.androidInterstitialUnitId,
+      AdConfig.iosInterstitialUnitId,
+      AdConfig.androidAppOpenUnitId,
+      AdConfig.iosAppOpenUnitId,
+      AdConfig.androidNativeUnitId,
+      AdConfig.iosNativeUnitId,
+    ]) {
+      expect(id.startsWith('ca-app-pub-1953373847953177'), isTrue, reason: id);
+      expect(id.contains('3940256099942544'), isFalse, reason: id);
+    }
   });
 
   test('all five formats are wired with a MediaView native factory', () {

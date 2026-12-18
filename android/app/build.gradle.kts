@@ -11,15 +11,19 @@ if (keystorePropertiesFile.exists()) {
     keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
 }
 
-// AdMob application id for the manifest placeholder. Real id arrives from
-// CI (ADMOB_APP_ID_ANDROID) once the owner creates the AdMob record; the
-// Google test app id is only the local/test fallback so the SDK can start
-// in proof builds. Store builds must inject the real id (docs/store).
+// AdMob application id for the manifest placeholder: this app's real id,
+// committed in android/gradle.properties. A non-blank ADMOB_APP_ID_ANDROID
+// env var overrides it only in release_proof.yml, which explicitly injects
+// Google test ids for emulator proof; CI/release builds set no such env.
+// A blank env var must never mask the committed real id, and there is no
+// test-id fallback in the release path.
 val admobAppId: String =
-    (System.getenv("ADMOB_APP_ID_ANDROID") ?: (project.findProperty("ADMOB_APP_ID_ANDROID") as String?))
-        ?.trim()
+    (System.getenv("ADMOB_APP_ID_ANDROID")?.trim()?.takeIf { it.isNotEmpty() }
+        ?: (project.findProperty("ADMOB_APP_ID_ANDROID") as String?)?.trim())
         ?.takeIf { it.startsWith("ca-app-pub-") }
-        ?: "ca-app-pub-3940256099942544~3347511713"
+        ?: throw GradleException(
+            "ADMOB_APP_ID_ANDROID is missing. Set it in android/gradle.properties."
+        )
 
 android {
     namespace = "com.roidnet.nclexrn"
