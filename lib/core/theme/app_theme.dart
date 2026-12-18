@@ -30,6 +30,7 @@ ThemeData appTheme(Brightness brightness) {
     useMaterial3: true,
     colorScheme: scheme,
     fontFamily: 'Almarai',
+    fontFamilyFallback: const ['BalooBhaijaan2'],
     scaffoldBackgroundColor: dark ? const Color(0xFF081B1D) : const Color(0xFFFBFEFE),
   );
   return base.copyWith(
