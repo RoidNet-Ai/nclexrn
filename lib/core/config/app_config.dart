@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../ads/ad_config.dart';
 
 /// Single source for every app-wide value. Nothing is hardcoded in widgets.
 class AppConfig {
@@ -30,7 +31,7 @@ class AppConfig {
   static const double freeFractionPerTopic = 0.35;
   static const int freeCapPerTopic = 100;
   static const int rewardedUnlockCount = 10;
-  static const bool adsEnabled = true;
+  static bool get adsEnabled => AdConfig.isConfigured;
   static const bool iapEnabled = true;
 
   // Exam shape. The real NCLEX-RN is adaptive (85-150 items, up to 5 hours,
