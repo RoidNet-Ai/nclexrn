@@ -1,0 +1,44 @@
+{
+  "name": {
+    "en": "NCLEX-RN Prep",
+    "ar": "NCLEX-RN Prep"
+  },
+  "tagline": {
+    "en": "Practice questions with clear reasons for every answer",
+    "ar": "أسئلة تدريب مع سبب واضح لكل إجابة"
+  },
+  "claims": {
+    "en": [
+      "1,328 practice questions",
+      "An explanation for every option",
+      "Next-Gen select-all items"
+    ],
+    "ar": [
+      "1,328 سؤال تدريب",
+      "شرح لكل خيار",
+      "أسئلة الجيل الجديد باختيار متعدد"
+    ]
+  },
+  "bg": [
+    "#075E63",
+    "#0E7C7B"
+  ],
+  "arc": "#9FE3DC",
+  "accent": "#FF7A66",
+  "tagline_colour": "#CFEAE8",
+  "icon": "assets/icon/icon.png",
+  "fonts": {
+    "bold": {
+      "en": "assets/fonts/Almarai-Bold.ttf",
+      "ar": "assets/fonts/Almarai-Bold.ttf"
+    },
+    "regular": {
+      "en": "assets/fonts/Almarai-Regular.ttf",
+      "ar": "assets/fonts/Almarai-Regular.ttf"
+    }
+  },
+  "shot": {
+    "en": "store/art/current/phone/en/04_question.png",
+    "ar": "store/art/current/phone/ar/04_question.png"
+  }
+}
