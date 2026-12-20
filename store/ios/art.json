@@ -41,6 +41,15 @@
     "en",
     "ar"
   ],
-  "captures": {},
-  "capture_note": "No raw device capture in the repo: docs/store/screenshots and store/art/current are composed frames. The question and rationale screens carry no free or price wording, so a capture of either needs no app copy change."
+  "captures": {
+    "en": {
+      "path": "store/ios/captures/en.png",
+      "raw": true
+    },
+    "ar": {
+      "path": "store/ios/captures/ar.png",
+      "raw": true
+    }
+  },
+  "capture_note": "Captures are renders of the current build, written by test/store_capture_test.dart at 1170x2532: one practice question answered, the correct option marked and 'Why each answer?' open. No free share and no price in it."
 }
