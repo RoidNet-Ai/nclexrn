@@ -21,8 +21,9 @@ Paid content stays locked if billing is unavailable (fail-closed).
 In-app purchases (all unlock the same Pro access: every question, full
 mocks, no ads): pro_weekly, pro_monthly, pro_yearly (auto-renewing
 subscriptions), pro_lifetime (non-consumable), and discount variants
-pro_yearly_discount / pro_lifetime_discount shown once after the first
-paywall is closed. Restore purchase is on the paywall.
+pro_yearly_offer (USD 39.99/year subscription) / pro_lifetime_offer
+(USD 59.99 non-consumable) shown once after the first paywall is closed.
+Restore purchase is on the paywall.
 
 External services: RevenueCat (subscriptions), Google AdMob with UMP
 consent and App Tracking Transparency (personalized ads only with
