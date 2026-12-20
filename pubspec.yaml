@@ -1,7 +1,7 @@
 name: nclexrn
 description: "NCLEX-RN Prep. Original NCLEX-RN style practice questions with rationales, Next-Gen items and mock exams."
 publish_to: 'none'
-version: 1.4.0+6
+version: 1.4.1+7
 
 environment:
   sdk: ^3.14.0
