@@ -5,13 +5,16 @@ Product ids (code: lib/core/billing/billing.dart):
 - pro_monthly (subscription, monthly) $7.99
 - pro_yearly (subscription, yearly) $54.99
 - pro_lifetime (non-consumable) $79.99
-- pro_yearly_discount (subscription, yearly) $39.99 — welcome offering
-- pro_lifetime_discount (non-consumable) $59.99 — welcome offering
+- Discount yearly $39.99 — welcome offering (Play
+  pro_yearly_discount, Apple pro_yearly_offer)
+- Discount lifetime $59.99 — welcome offering (Play
+  pro_lifetime_discount, Apple pro_lifetime_offer; the plain discount
+  ids are burned on App Store Connect, empty V1-only records)
 
 Play ids: com.roidnet.nclexrn.pro_weekly:weekly,
 com.roidnet.nclexrn.pro_monthly:monthly,
 com.roidnet.nclexrn.pro_yearly:yearly,
-com.roidnet.nclexrn.pro_yearly_discount:yearly-discount,
+pro_yearly_discount:yearly-discount,
 lifetime ids without base plan. Apple ids: com.roidnet.nclexrn.pro_*.
 RevenueCat: entitlement `pro`, offering `default`
 ($rc_weekly/$rc_monthly/$rc_yearly/$rc_lifetime), offering `welcome`

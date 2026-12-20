@@ -63,8 +63,8 @@ before store submission.
 
 ## Our prices (best value for this bank size)
 - pro_weekly $2.99, pro_monthly $7.99, pro_yearly $54.99,
-  pro_lifetime $79.99; discount offer pro_yearly_discount $39.99,
-  pro_lifetime_discount $59.99.
+  pro_lifetime $79.99; discount offer yearly $39.99 (Play pro_yearly_discount / Apple pro_yearly_offer),
+  lifetime $59.99 (Play pro_lifetime_discount / Apple pro_lifetime_offer).
 - One US base price; stores equalize other territories. Apply the same
   prices in Play, Apple and RevenueCat before submission.
 

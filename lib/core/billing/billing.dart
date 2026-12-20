@@ -41,14 +41,46 @@ class BillingConfig {
 
   /// Discount plans, shown only on the offer that follows closing the
   /// first paywall. Target prices (docs/store/competitor-study.md):
-  /// pro_yearly_discount 39.99 (was 54.99) and pro_lifetime_discount
-  /// 59.99 (was 79.99), in the RevenueCat 'welcome' offering.
+  /// yearly 39.99 (was 54.99) and lifetime 59.99 (was 79.99), in the
+  /// RevenueCat 'welcome' offering. Google Play keeps the discount ids.
   static const String discountYearly = 'pro_yearly_discount';
   static const String discountLifetime = 'pro_lifetime_discount';
 
+  /// Apple carries the same offer under offer ids: the plain discount
+  /// ids are burned on App Store Connect (empty V1-only records that
+  /// cannot be deleted or recreated), so iOS must never use them.
+  static const String discountYearlyApple = 'pro_yearly_offer';
+  static const String discountLifetimeApple = 'pro_lifetime_offer';
+
+  /// Every store id mapped to the plan kind the paywall orders and
+  /// labels. Apple offer ids normalize to the discount kinds, so the
+  /// paywall shows one yearly and one lifetime discount plan on both
+  /// platforms. Longest id wins: pro_yearly_offer contains pro_yearly.
+  static const Map<String, String> idToKind = {
+    discountYearlyApple: discountYearly,
+    discountLifetimeApple: discountLifetime,
+    discountYearly: discountYearly,
+    discountLifetime: discountLifetime,
+    weekly: weekly,
+    monthly: monthly,
+    yearly: yearly,
+    lifetime: lifetime,
+  };
+
+  static String kindFor(String storeId) {
+    var kind = '';
+    var best = -1;
+    for (final entry in idToKind.entries) {
+      if (storeId.contains(entry.key) && entry.key.length > best) {
+        best = entry.key.length;
+        kind = entry.value;
+      }
+    }
+    return kind;
+  }
+
   /// The plan kinds the paywall orders and labels. Discount kinds come
-  /// first so id matching prefers them: pro_yearly_discount contains
-  /// pro_monthly as a substring.
+  /// first so id matching prefers them (see kindFor).
   static const List<String> kinds = [
     discountYearly,
     discountLifetime,
