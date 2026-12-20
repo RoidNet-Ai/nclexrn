@@ -9,12 +9,12 @@
   },
   "claims": {
     "en": [
-      "1,328 practice questions",
+      "728 practice questions",
       "An explanation for every option",
       "Next-Gen select-all items"
     ],
     "ar": [
-      "1,328 سؤال تدريب",
+      "728 سؤال تدريب",
       "شرح لكل خيار",
       "أسئلة الجيل الجديد باختيار متعدد"
     ]
@@ -37,8 +37,10 @@
       "ar": "assets/fonts/Almarai-Regular.ttf"
     }
   },
-  "shot": {
-    "en": "store/art/current/phone/en/04_question.png",
-    "ar": "store/art/current/phone/ar/04_question.png"
-  }
+  "langs": [
+    "en",
+    "ar"
+  ],
+  "captures": {},
+  "capture_note": "No raw device capture in the repo: docs/store/screenshots and store/art/current are composed frames. The question and rationale screens carry no free or price wording, so a capture of either needs no app copy change."
 }
