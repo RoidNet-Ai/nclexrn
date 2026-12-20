@@ -39,11 +39,8 @@ class RevenueCatStore implements StoreGateway {
 
   StorePlan _plan(Package p) {
     final id = p.storeProduct.identifier;
-    var kind = '';
-    // Longest match wins: pro_yearly_discount contains pro_monthly.
-    for (final k in BillingConfig.kinds) {
-      if (id.contains(k) && k.length > kind.length) kind = k;
-    }
+    // Apple offer ids normalize to the discount kinds (kindFor).
+    final kind = BillingConfig.kindFor(id);
     return StorePlan(
       id: id,
       kind: kind,
