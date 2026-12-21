@@ -55,7 +55,10 @@ tap_any() {
   dump_ui
   while IFS= read -r needle; do
     [ -z "$needle" ] && continue
-    xy=$(tr '>' '>\n' < "$OUT/ui.xml" | grep -i -F -- "$needle" | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1 | sed -E 's/bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]"/\1 \2 \3 \4/' | awk '{printf "%d %d", int(($1+$3)/2), int(($2+$4)/2)}')
+    # Split the dump into one node per line first: uiautomator writes the
+    # whole hierarchy as a single line, so grepping the file directly would
+    # return the root node's bounds and tap the middle of the screen.
+    xy=$(grep -o '<node [^>]*>' "$OUT/ui.xml" | grep -i -F -- "$needle" | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1 | sed -E 's/bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]"/\1 \2 \3 \4/' | awk '{printf "%d %d", int(($1+$3)/2), int(($2+$4)/2)}')
     if [ -n "$xy" ]; then echo "tap '$needle' -> $xy"; adb shell input tap $xy; sleep 2; return 0; fi
   done < <(printf '%s' "$cands" | tr '|' '\n')
   echo "MISS: $cands"
@@ -137,11 +140,11 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
     echo "----- $TAG -----"
     set_size "$PX" "$DPI"
     restart_app
-    shot "${TAG}_10_home" "$TAB_PRACTICE"
+    shot "${TAG}_10_home" "NCLEX"
     adb shell input swipe 500 1700 500 800 400; sleep 2
-    shot "${TAG}_11_home_scrolled" "$TAB_PRACTICE"
+    shot "${TAG}_11_home_scrolled" "NCLEX"
     adb shell input swipe 500 1700 500 800 400; sleep 2
-    shot "${TAG}_12_home_scrolled2" "$TAB_PRACTICE"
+    shot "${TAG}_12_home_scrolled2" "NCLEX"
     adb shell input swipe 500 900 500 1700 400; sleep 2
     tap_until "$CASE_STUDY" "Question 1 of|سؤال 1 من|1 of" 2 || true
     shot "${TAG}_13_nextgen" "Question 1 of|سؤال 1 من|1 of"
