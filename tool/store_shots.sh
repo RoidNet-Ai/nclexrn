@@ -213,7 +213,10 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
   restart_app
   shot "${LANG}_onboarding"
   tap_any "Skip|تخطي" || true
-  sleep 2
+  # Onboarding finishes by awaiting the entitlement check with a 4 s timeout;
+  # force-stopping before that leaves the app un-onboarded and the next start
+  # lands back on onboarding instead of home.
+  sleep 9
   restart_app                      # the post-onboarding paywall shows once only
   check_screen "$START_PRACTICE" "${LANG}_home_first"
   # settings gear sits at the top-right of the home app bar
