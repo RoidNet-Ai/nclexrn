@@ -5,6 +5,16 @@
 # cutting the network, so no test-ad banner can land in a frame.
 set -uo pipefail
 adbq() { timeout 90 adb "$@" || echo "adb timeout: $*"; }
+# With a wm size override, uiautomator reports bounds in the override space
+# while `input tap` injects in the physical space. Taps must be converted, or
+# every tap lands somewhere else on the screen.
+phys_scale() {
+  timeout 60 adb shell wm size | tr -d '\r' | awk '
+    /Physical size/ { split($3,a,"x"); pw=a[1]; ph=a[2] }
+    /Override size/ { split($3,b,"x"); ow=b[1]; oh=b[2] }
+    END { if (ow == "") { ow=pw; oh=ph } print (pw/ow), (ph/oh) }
+  '
+}
 PKG="${PKG:-com.roidnet.nclexrn}"
 OUT=store-shots
 mkdir -p "$OUT" "$OUT/rejected"
@@ -56,7 +66,14 @@ tap_any() {
     # uiautomator writes the hierarchy as one line: split nodes first, or
     # every match returns the root node's bounds and taps screen centre.
     xy=$(grep -o '<node [^>]*>' "$OUT/ui.xml" | grep -i -F -- "$needle" | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1 | sed -E 's/bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]"/\1 \2 \3 \4/' | awk '{printf "%d %d", int(($1+$3)/2), int(($2+$4)/2)}')
-    if [ -n "$xy" ]; then echo "tap '$needle' -> $xy"; timeout 60 adb shell input tap $xy; sleep 2; return 0; fi
+    if [ -n "$xy" ]; then
+      read -r sx sy < <(phys_scale)
+      local tx ty
+      tx=$(awk -v x="${xy%% *}" -v s="$sx" 'BEGIN{printf "%d", x*s}')
+      ty=$(awk -v y="${xy##* }" -v s="$sy" 'BEGIN{printf "%d", y*s}')
+      echo "tap '$needle' -> $xy override, $tx $ty physical"
+      timeout 60 adb shell input tap "$tx" "$ty"; sleep 2; return 0
+    fi
   done < <(printf '%s' "$cands" | tr '|' '\n')
   echo "MISS: $cands"; return 1
 }
@@ -73,11 +90,15 @@ tap_until() {
   echo "::error::never reached '$expect' (via: $cands)"; BAD=$((BAD + 1)); return 1
 }
 tap_frac() {
-  local w h x y
-  read -r w h < <(adb shell wm size | sed -E 's/.*: ([0-9]+)x([0-9]+).*/\1 \2/')
-  x=$(awk -v w="$w" -v f="$1" 'BEGIN{printf "%d", w*f}')
-  y=$(awk -v h="$h" -v f="$2" 'BEGIN{printf "%d", h*f}')
-  echo "tap frac $1,$2 -> $x $y"; timeout 60 adb shell input tap "$x" "$y"; sleep 2
+  local w h x y sx sy
+  read -r w h < <(timeout 60 adb shell wm size | tr -d '\r' | awk '
+    /Override size/ { split($3,b,"x"); ow=b[1]; oh=b[2] }
+    /Physical size/ { split($3,a,"x"); pw=a[1]; ph=a[2] }
+    END { if (ow != "") print ow, oh; else print pw, ph }')
+  read -r sx sy < <(phys_scale)
+  x=$(awk -v w="$w" -v f="$1" -v s="$sx" 'BEGIN{printf "%d", w*f*s}')
+  y=$(awk -v h="$h" -v f="$2" -v s="$sy" 'BEGIN{printf "%d", h*f*s}')
+  echo "tap frac $1,$2 -> $x $y physical"; timeout 60 adb shell input tap "$x" "$y"; sleep 2
 }
 set_size() { adbq shell wm size "$1" >/dev/null 2>&1; adbq shell wm density "$2" >/dev/null 2>&1; sleep 3; }
 restart_app() {
