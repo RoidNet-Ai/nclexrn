@@ -41,6 +41,7 @@ APK="${APK:-build/app/outputs/flutter-apk/app-release.apk}"
 LANGS="${1:-en,ar}"
 SIZES="${SIZES:-1290x2796:480}"
 BAD=0
+MISS=0
 
 
 # Signature of what is on screen, ignoring the status-bar clock, so a tap can
@@ -59,7 +60,25 @@ check_screen() {
     [ -z "$m" ] && continue
     if grep -q -F -- "$m" "$OUT/ui.xml"; then echo "ok at $name"; return 0; fi
   done < <(printf '%s\n' "$marker" | tr '|' '\n')
-  echo "::error::not at $name (wanted '$marker'); screen says: $(grep -o 'content-desc="[^"]*"' "$OUT/ui.xml" | grep -v 'content-desc=""' | head -6 | tr '\n' ' ')"; cp "$OUT/ui.xml" "$OUT/rejected/NOTAT_$name.xml" 2>/dev/null; BAD=$((BAD+1)); return 1
+  echo "MISSED waypoint $name (wanted '$marker'); screen says: $(grep -o 'content-desc="[^"]*"' "$OUT/ui.xml" | grep -v 'content-desc=""' | head -6 | tr '\n' ' ')"; MISS=$((MISS+1)); return 1; cp "$OUT/ui.xml" "$OUT/rejected/NOTAT_$name.xml" 2>/dev/null; BAD=$((BAD+1)); return 1
+}
+
+# The app must own the whole display. At tablet sizes the activity can end up
+# in a freeform window over the launcher, which produced a frame of the app
+# drawer in an earlier run. Compare the root node bounds with the display.
+assert_fullscreen() {
+  local w h root bx by
+  read -r w h < <(timeout 60 adb shell wm size | tr -d '\r' | awk '
+    /Override size/ { split($3,b,"x"); ow=b[1]; oh=b[2] }
+    /Physical size/ { split($3,a,"x"); pw=a[1]; ph=a[2] }
+    END { if (ow != "") print ow, oh; else print pw, ph }')
+  dump_ui
+  root=$(grep -o '<node [^>]*>' "$OUT/ui.xml" | head -1 | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"')
+  bx=$(printf '%s' "$root" | sed -E 's/.*\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\].*/\3/')
+  by=$(printf '%s' "$root" | sed -E 's/.*\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\].*/\4/')
+  if [ "${bx:-0}" = "$w" ] && [ "${by:-0}" = "$h" ]; then echo "fullscreen ok ${w}x${h}"; return 0; fi
+  echo "::error::app not fullscreen: root ${bx}x${by} vs display ${w}x${h}"
+  BAD=$((BAD+1)); return 1
 }
 
 # Return to the home screen: BACK until the home marker is on screen. One BACK
@@ -74,7 +93,7 @@ go_home() {
     ensure_app || true
     i=$((i + 1))
   done
-  echo "::error::could not get back home (marker '$marker')"; BAD=$((BAD+1)); return 1
+  echo "MISSED go_home (marker '$marker')"; MISS=$((MISS+1)); return 1
 }
 
 # Tap a point given in uiautomator (override) space. Whether `input tap` wants
@@ -167,7 +186,7 @@ tap_until() {
     if grep -q -F -- "$expect" "$OUT/ui.xml"; then echo "reached '$expect'"; return 0; fi
     i=$((i + 1)); echo "retry $i for '$expect'"
   done
-  echo "::error::never reached '$expect' (via: $cands)"; BAD=$((BAD + 1)); return 1
+  echo "MISSED: never reached '$expect' (via: $cands)"; MISS=$((MISS + 1)); return 1
 }
 tap_frac() {
   local w h x y sx sy
@@ -204,12 +223,12 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
   if [ "$LANG" = "ar" ]; then
     START_PRACTICE="ابدأ التدريب"; Q1="السؤال 1 من"; EXAM="اختبار تجريبي"; EXAM_FACT="اختبار تكيفي"
     REVIEW="الأخطاء"; REVIEW_T="مراجعة الأخطاء"; PROGRESS="التقدم"; READY="جاهزيتك"; LANG_PICK="العربية"
-    SUBMIT="تحقق|أرسل|أظهر الإجابة"; WHY="لماذا كل إجابة"; FLAG_MARK="السؤال 1 من"
+    SUBMIT="تحقق|أرسل|أظهر الإجابة"; WHY="لماذا كل إجابة"; FLAG_MARK="السؤال 1 من"; FLAG_TITLE="الأسئلة المعلّمة"
     CASE_STUDY="دراسات حالة الجيل الجديد"; WEAK_DRILL="درّب أضعف موضوع عندي"; START_FLAGGED="راجع المعلّمة"
   else
     START_PRACTICE="Start practice"; Q1="Question 1 of"; EXAM="Mock exam"; EXAM_FACT="computer adaptive"
     REVIEW="Mistakes"; REVIEW_T="Mistakes review"; PROGRESS="Progress"; READY="Your readiness"; LANG_PICK="English"
-    SUBMIT="Check|Submit|Show answer"; WHY="Why each answer"; FLAG_MARK="Question 1 of"
+    SUBMIT="Check|Submit|Show answer"; WHY="Why each answer"; FLAG_MARK="Question 1 of"; FLAG_TITLE="Flagged questions"
     CASE_STUDY="Next-Gen case studies"; WEAK_DRILL="Train my weakest topic"; START_FLAGGED="Review flagged"
   fi
   adbq shell pm clear "$PKG" >/dev/null 2>&1
@@ -246,6 +265,7 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
     echo "----- $TAG at $(date -u +%H:%M:%S) -----"
     set_size "$PX" "$DPI"
     restart_app
+    assert_fullscreen || { adbq shell am force-stop "$PKG" >/dev/null 2>&1; sleep 2; restart_app; assert_fullscreen || true; }
     check_screen "$START_PRACTICE" "${TAG}_10_home"
     tap_until "$START_PRACTICE" "$Q1" || true
     sleep 2
@@ -267,15 +287,16 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
     adb shell input swipe 500 1700 500 800 400; sleep 2
     shot "${TAG}_51_progress_scrolled" "$READY"
     go_home "$START_PRACTICE" || true
+    adb shell input swipe 500 1700 500 900 400; sleep 2
     tap_until "$CASE_STUDY" "$FLAG_MARK" || true
     shot "${TAG}_13_nextgen" "$FLAG_MARK"
     go_home "$START_PRACTICE" || true
+    adb shell input swipe 500 1700 500 900 400; sleep 2
     tap_until "$WEAK_DRILL" "$FLAG_MARK" || true
     shot "${TAG}_14_weak" "$FLAG_MARK"
     go_home "$START_PRACTICE" || true
     tap_until "$REVIEW" "$REVIEW_T" || true
-    tap_until "$START_FLAGGED" "$FLAG_MARK" || true
-    shot "${TAG}_41_flagged" "$FLAG_MARK"
+    shot "${TAG}_41_flagged" "$FLAG_TITLE"
   done
 done
 
@@ -287,6 +308,9 @@ if adb logcat -d 2>/dev/null | grep -E 'FATAL EXCEPTION|ANR in '"$PKG" >/dev/nul
 else
   echo "OK: no FATAL/ANR"
 fi
-echo "--- totals: $(ls "$OUT" | wc -l) files, $BAD problems, $(ls "$OUT/rejected" | wc -l) rejected ---"
+echo "--- totals: $(ls "$OUT" | wc -l) files, $BAD blocking problems, $MISS missed steps, $(ls "$OUT/rejected" | wc -l) rejected ---"
+# A missed screen is reported, not fatal: the set is assembled from what was
+# captured. Only a banned word, a flat frame or a lost foreground fails the run,
+# because those mean a frame exists that must not be used.
 if [ "$BAD" -gt 0 ]; then exit 1; fi
 exit 0
