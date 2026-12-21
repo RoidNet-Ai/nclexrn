@@ -204,9 +204,13 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
   if [ "$LANG" = "ar" ]; then
     START_PRACTICE="ابدأ التدريب"; Q1="السؤال 1 من"; EXAM="اختبار تجريبي"; EXAM_FACT="اختبار تكيفي"
     REVIEW="الأخطاء"; REVIEW_T="مراجعة الأخطاء"; PROGRESS="التقدم"; READY="جاهزيتك"; LANG_PICK="العربية"
+    SUBMIT="تحقق|أرسل|أظهر الإجابة"; WHY="لماذا كل إجابة"; FLAG_MARK="السؤال 1 من"
+    CASE_STUDY="دراسات حالة الجيل الجديد"; WEAK_DRILL="درّب أضعف موضوع عندي"; START_FLAGGED="راجع المعلّمة"
   else
     START_PRACTICE="Start practice"; Q1="Question 1 of"; EXAM="Mock exam"; EXAM_FACT="computer adaptive"
     REVIEW="Mistakes"; REVIEW_T="Mistakes review"; PROGRESS="Progress"; READY="Your readiness"; LANG_PICK="English"
+    SUBMIT="Check|Submit|Show answer"; WHY="Why each answer"; FLAG_MARK="Question 1 of"
+    CASE_STUDY="Next-Gen case studies"; WEAK_DRILL="Train my weakest topic"; START_FLAGGED="Review flagged"
   fi
   adbq shell pm clear "$PKG" >/dev/null 2>&1
   set_size 1290x2796 480
