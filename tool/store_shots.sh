@@ -224,12 +224,12 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
     START_PRACTICE="ابدأ التدريب"; Q1="السؤال 1 من"; EXAM="اختبار تجريبي"; EXAM_FACT="اختبار تكيفي"
     REVIEW="الأخطاء"; REVIEW_T="مراجعة الأخطاء"; PROGRESS="التقدم"; READY="جاهزيتك"; LANG_PICK="العربية"
     SUBMIT="تحقق|أرسل|أظهر الإجابة"; WHY="لماذا كل إجابة"; FLAG_MARK="السؤال 1 من"; FLAG_TITLE="الأسئلة المعلّمة"
-    CASE_STUDY="دراسات حالة الجيل الجديد"; WEAK_DRILL="درّب أضعف موضوع عندي"; SETTINGS_HDR="اللغة"
+    CASE_STUDY="دراسات حالة الجيل الجديد"; WEAK_DRILL="درّب أضعف موضوع عندي"; SETTINGS_HDR="اللغة"; EXAM_TOTAL="من 25"
   else
     START_PRACTICE="Start practice"; Q1="Question 1 of"; EXAM="Mock exam"; EXAM_FACT="computer adaptive"
     REVIEW="Mistakes"; REVIEW_T="Mistakes review"; PROGRESS="Progress"; READY="Your readiness"; LANG_PICK="English"
     SUBMIT="Check|Submit|Show answer"; WHY="Why each answer"; FLAG_MARK="Question 1 of"; FLAG_TITLE="Flagged questions"
-    CASE_STUDY="Next-Gen case studies"; WEAK_DRILL="Train my weakest topic"; SETTINGS_HDR="Language"
+    CASE_STUDY="Next-Gen case studies"; WEAK_DRILL="Train my weakest topic"; SETTINGS_HDR="Language"; EXAM_TOTAL="of 25"
   fi
   adbq shell pm clear "$PKG" >/dev/null 2>&1
   set_size 1290x2796 480
@@ -270,6 +270,13 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
     go_home "$START_PRACTICE" || true
     tap_until "$EXAM" "$EXAM_FACT" || true
     shot "${TAG}_30_exam" "$EXAM_FACT"
+    tap_any "Start mock exam|ابدأ الاختبار التجريبي" || true
+    sleep 2
+    tap_any "Start|ابدأ" || true
+    sleep 4
+    shot "${TAG}_31_exam_running" "$EXAM_TOTAL"
+    adbq shell input keyevent KEYCODE_BACK; sleep 2
+    go_home "$START_PRACTICE" || true
     tap_until "$REVIEW" "$REVIEW_T" || true
     shot "${TAG}_40_review" "$REVIEW_T"
     tap_until "$PROGRESS" "$READY" || true
