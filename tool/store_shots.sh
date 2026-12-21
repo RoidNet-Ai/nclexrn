@@ -223,8 +223,15 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
   tap_frac 0.94 0.084
   sleep 2
   check_screen "Language|اللغة" "${LANG}_settings_open"
-  tap_any "$LANG_PICK" || tap_frac 0.445 0.214
-  sleep 3
+  if [ "$LANG" = "ar" ]; then
+    for X in 0.49 0.52 0.46; do
+      tap_frac "$X" 0.214; sleep 3; dump_ui
+      if grep -q -F -- "اللغة" "$OUT/ui.xml"; then break; fi
+      echo "language still not Arabic after x=$X"
+    done
+  else
+    tap_frac 0.23 0.214; sleep 3
+  fi
   check_screen "$START_PRACTICE" "${LANG}_language_set"
   adbq shell input keyevent KEYCODE_BACK; sleep 2
   ensure_app || true
