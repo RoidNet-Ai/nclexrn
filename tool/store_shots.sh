@@ -1,5 +1,24 @@
 #!/usr/bin/env bash
 # Store screenshot capture from the real release APK on a real emulator.
+#
+# Five defects this harness exists to prevent. Every one produced frames that
+# looked plausible, and every one was a belief about the device that had not
+# been checked:
+#   1. uiautomator writes the hierarchy as ONE line. Splitting with `tr` does
+#      nothing, so a label search returns the root node's bounds and every tap
+#      lands at screen centre. Split with `grep -o '<node [^>]*>'` instead.
+#   2. A BACK that exits the app leaves the launcher on screen. Assert the app
+#      is the focused window before every capture.
+#   3. A uniform frame is a launcher, a blank screen or a frozen app. Fail on
+#      a standard deviation under 0.03 rather than shipping it.
+#   4. With a `wm size` override, uiautomator bounds and `input tap` may use
+#      different coordinate spaces. Do not assume either: tap, then check that
+#      the screen changed, and try the other space if it did not.
+#   5. With network and no AdMob ids the SDK serves TEST AD creatives, which
+#      render inside the app. Airplane mode before the walk.
+# Plus: assert on a string unique to the destination screen, never on the
+# label of the thing being tapped, because that label is on screen either way.
+# Store screenshot capture from the real release APK on a real emulator.
 # Gates: the app must be the focused window, the screen must contain a string
 # unique to that screen, and no capture may be flat. Ads are blocked by
 # cutting the network, so no test-ad banner can land in a frame.
@@ -30,6 +49,21 @@ ui_sig() {
   grep -o '<node [^>]*>' "$OUT/ui.xml" 2>/dev/null \
     | grep -o 'content-desc="[^"]*"' | grep -v 'content-desc=""' | md5sum | cut -d' ' -f1
 }
+# Return to the home screen: BACK until the home marker is on screen. One BACK
+# is not enough when the quiz is two routes deep, and a missed return makes
+# every later tab tap miss silently.
+go_home() {
+  local marker="$1" i=0
+  while [ "$i" -lt 4 ]; do
+    dump_ui
+    if grep -q -F -- "$marker" "$OUT/ui.xml"; then return 0; fi
+    timeout 60 adb shell input keyevent KEYCODE_BACK; sleep 2
+    ensure_app || true
+    i=$((i + 1))
+  done
+  echo "::error::could not get back home (marker '$marker')"; BAD=$((BAD+1)); return 1
+}
+
 # Tap a point given in uiautomator (override) space. Whether `input tap` wants
 # override or physical coordinates differs by device image, so try the
 # override point first and, if nothing on screen changed, try the converted
@@ -165,7 +199,7 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
   tap_frac 0.94 0.084
   sleep 2
   shot "${LANG}_settings_open"
-  tap_any "$LANG_PICK" || true
+  tap_any "$LANG_PICK" || tap_frac 0.445 0.214
   sleep 3
   shot "${LANG}_language_set" "$START_PRACTICE"
   adbq shell input keyevent KEYCODE_BACK; sleep 2
@@ -191,8 +225,7 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
     shot "${TAG}_22_rationale"
     adb shell input swipe 500 1600 500 700 400; sleep 2
     shot "${TAG}_23_rationale_scrolled"
-    adbq shell input keyevent KEYCODE_BACK; sleep 2
-    ensure_app || true
+    go_home "$START_PRACTICE" || true
     tap_until "$EXAM" "$EXAM_FACT" || true
     shot "${TAG}_30_exam" "$EXAM_FACT"
     tap_until "$REVIEW" "$REVIEW_T" || true
