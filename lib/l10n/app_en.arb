@@ -40,7 +40,7 @@
   },
   "proUnlockAll": "Pro opens every question and removes ads",
   "seePro": "See Pro plans",
-  "watchAdUnlock": "Watch a video, open +{count} questions",
+  "watchAdUnlock": "Watch a video, open +{count, plural, =1{1 question} other{{count} questions}}",
   "@watchAdUnlock": {
     "placeholders": {
       "count": {
@@ -49,7 +49,7 @@
     }
   },
   "adNotReady": "No video is ready now. Try again in a moment.",
-  "unlockedNow": "Done. {count} more questions are open in this topic.",
+  "unlockedNow": "Done. {count, plural, =1{1 more question is open in this topic} other{{count} more questions are open in this topic}}.",
   "@unlockedNow": {
     "placeholders": {
       "count": {
@@ -96,7 +96,7 @@
   "examFacts": "A computer adaptive test: 85 to 150 questions in up to 5 hours, with no fixed percentage pass mark. Next-Gen questions include case studies and select-all-that-apply, scored with 0/1, +/- or rationale rules. Category shares: Management of Care 15-21%, Safety and Infection Prevention and Control 10-16%, Health Promotion and Maintenance 6-12%, Psychosocial Integrity 6-12%, Basic Care and Comfort 6-12%, Pharmacological and Parenteral Therapies 13-19%, Reduction of Risk Potential 9-15%, Physiological Adaptation 11-17%. This mock is a fixed practice quiz with an app target of 70%. It does not predict your real result.",
   "reviewTitle": "Mistakes review",
   "reviewEmpty": "No mistakes yet. Questions you miss appear here until you answer them correctly.",
-  "reviewCount": "{count} questions to review",
+  "reviewCount": "{count, plural, =1{1 question to review} other{{count} questions to review}}",
   "@reviewCount": {
     "placeholders": {
       "count": {
