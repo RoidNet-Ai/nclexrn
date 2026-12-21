@@ -49,6 +49,19 @@ ui_sig() {
   grep -o '<node [^>]*>' "$OUT/ui.xml" 2>/dev/null \
     | grep -o 'content-desc="[^"]*"' | grep -v 'content-desc=""' | md5sum | cut -d' ' -f1
 }
+# Confirm a screen is present without capturing it. Used for waypoints whose
+# own text is banned in a frame (home shows the free counts, settings shows the
+# developer name), so they can be navigated through but never shot.
+check_screen() {
+  local marker="$1" name="$2" m
+  dump_ui
+  while IFS= read -r m; do
+    [ -z "$m" ] && continue
+    if grep -q -F -- "$m" "$OUT/ui.xml"; then echo "ok at $name"; return 0; fi
+  done < <(printf '%s' "$marker" | tr '|' '\n')
+  echo "::error::not at $name (wanted '$marker')"; cp "$OUT/ui.xml" "$OUT/rejected/NOTAT_$name.xml" 2>/dev/null; BAD=$((BAD+1)); return 1
+}
+
 # Return to the home screen: BACK until the home marker is on screen. One BACK
 # is not enough when the quiz is two routes deep, and a missed return makes
 # every later tab tap miss silently.
@@ -202,14 +215,14 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
   tap_any "Skip|تخطي" || true
   sleep 2
   restart_app                      # the post-onboarding paywall shows once only
-  shot "${LANG}_home_first" "$START_PRACTICE"
+  check_screen "$START_PRACTICE" "${LANG}_home_first"
   # settings gear sits at the top-right of the home app bar
   tap_frac 0.94 0.084
   sleep 2
-  shot "${LANG}_settings_open"
+  check_screen "Language|اللغة" "${LANG}_settings_open"
   tap_any "$LANG_PICK" || tap_frac 0.445 0.214
   sleep 3
-  shot "${LANG}_language_set" "$START_PRACTICE"
+  check_screen "$START_PRACTICE" "${LANG}_language_set"
   adbq shell input keyevent KEYCODE_BACK; sleep 2
   ensure_app || true
 
@@ -219,10 +232,7 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
     echo "----- $TAG at $(date -u +%H:%M:%S) -----"
     set_size "$PX" "$DPI"
     restart_app
-    shot "${TAG}_10_home" "$START_PRACTICE"
-    adb shell input swipe 500 1700 500 800 400; sleep 2
-    shot "${TAG}_11_home_scrolled" "$START_PRACTICE"
-    adb shell input swipe 500 900 500 1700 400; sleep 2
+    check_screen "$START_PRACTICE" "${TAG}_10_home"
     tap_until "$START_PRACTICE" "$Q1" || true
     sleep 2
     shot "${TAG}_20_quiz" "$Q1"
