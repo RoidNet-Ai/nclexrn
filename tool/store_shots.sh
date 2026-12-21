@@ -58,8 +58,8 @@ check_screen() {
   while IFS= read -r m; do
     [ -z "$m" ] && continue
     if grep -q -F -- "$m" "$OUT/ui.xml"; then echo "ok at $name"; return 0; fi
-  done < <(printf '%s' "$marker" | tr '|' '\n')
-  echo "::error::not at $name (wanted '$marker')"; cp "$OUT/ui.xml" "$OUT/rejected/NOTAT_$name.xml" 2>/dev/null; BAD=$((BAD+1)); return 1
+  done < <(printf '%s\n' "$marker" | tr '|' '\n')
+  echo "::error::not at $name (wanted '$marker'); screen says: $(grep -o 'content-desc="[^"]*"' "$OUT/ui.xml" | grep -v 'content-desc=""' | head -6 | tr '\n' ' ')"; cp "$OUT/ui.xml" "$OUT/rejected/NOTAT_$name.xml" 2>/dev/null; BAD=$((BAD+1)); return 1
 }
 
 # Return to the home screen: BACK until the home marker is on screen. One BACK
@@ -154,7 +154,7 @@ tap_any() {
       tap_point "${xy%% *}" "${xy##* }" "$needle" && return 0
       return 1
     fi
-  done < <(printf '%s' "$cands" | tr '|' '\n')
+  done < <(printf '%s\n' "$cands" | tr '|' '\n')
   echo "MISS: $cands"; return 1
 }
 # tap_until <candidates> <string unique to the target screen>
