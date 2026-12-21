@@ -23,6 +23,34 @@ LANGS="${1:-en,ar}"
 SIZES="${SIZES:-1290x2796:480 2048x2732:320}"
 BAD=0
 
+
+# Signature of what is on screen, ignoring the status-bar clock, so a tap can
+# be checked for having changed anything at all.
+ui_sig() {
+  grep -o '<node [^>]*>' "$OUT/ui.xml" 2>/dev/null \
+    | grep -o 'content-desc="[^"]*"' | grep -v 'content-desc=""' | md5sum | cut -d' ' -f1
+}
+# Tap a point given in uiautomator (override) space. Whether `input tap` wants
+# override or physical coordinates differs by device image, so try the
+# override point first and, if nothing on screen changed, try the converted
+# one. Whichever works is recorded in tap-space.log.
+tap_point() {
+  local ox="$1" oy="$2" label="${3:-point}" sx sy px py before after
+  read -r sx sy < <(phys_scale)
+  px=$(awk -v x="$ox" -v s="$sx" 'BEGIN{printf "%d", x*s}')
+  py=$(awk -v y="$oy" -v s="$sy" 'BEGIN{printf "%d", y*s}')
+  before=$(ui_sig)
+  timeout 60 adb shell input tap "$ox" "$oy"; sleep 2; dump_ui
+  after=$(ui_sig)
+  if [ "$before" != "$after" ]; then echo "$label: override coords worked" >> "$OUT/tap-space.log"; return 0; fi
+  echo "$label: override unchanged, trying physical" >> "$OUT/tap-space.log"
+  timeout 60 adb shell input tap "$px" "$py"; sleep 2; dump_ui
+  after=$(ui_sig)
+  if [ "$before" != "$after" ]; then echo "$label: physical coords worked" >> "$OUT/tap-space.log"; return 0; fi
+  echo "$label: neither coordinate space changed the screen" >> "$OUT/tap-space.log"
+  return 1
+}
+
 dump_ui() {
   adbq shell rm -f /sdcard/ui.xml >/dev/null 2>&1
   adbq shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
@@ -67,12 +95,9 @@ tap_any() {
     # every match returns the root node's bounds and taps screen centre.
     xy=$(grep -o '<node [^>]*>' "$OUT/ui.xml" | grep -i -F -- "$needle" | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1 | sed -E 's/bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]"/\1 \2 \3 \4/' | awk '{printf "%d %d", int(($1+$3)/2), int(($2+$4)/2)}')
     if [ -n "$xy" ]; then
-      read -r sx sy < <(phys_scale)
-      local tx ty
-      tx=$(awk -v x="${xy%% *}" -v s="$sx" 'BEGIN{printf "%d", x*s}')
-      ty=$(awk -v y="${xy##* }" -v s="$sy" 'BEGIN{printf "%d", y*s}')
-      echo "tap '$needle' -> $xy override, $tx $ty physical"
-      timeout 60 adb shell input tap "$tx" "$ty"; sleep 2; return 0
+      echo "tap '$needle' -> $xy"
+      tap_point "${xy%% *}" "${xy##* }" "$needle" && return 0
+      return 1
     fi
   done < <(printf '%s' "$cands" | tr '|' '\n')
   echo "MISS: $cands"; return 1
@@ -96,9 +121,10 @@ tap_frac() {
     /Physical size/ { split($3,a,"x"); pw=a[1]; ph=a[2] }
     END { if (ow != "") print ow, oh; else print pw, ph }')
   read -r sx sy < <(phys_scale)
-  x=$(awk -v w="$w" -v f="$1" -v s="$sx" 'BEGIN{printf "%d", w*f*s}')
-  y=$(awk -v h="$h" -v f="$2" -v s="$sy" 'BEGIN{printf "%d", h*f*s}')
-  echo "tap frac $1,$2 -> $x $y physical"; timeout 60 adb shell input tap "$x" "$y"; sleep 2
+  x=$(awk -v w="$w" -v f="$1" 'BEGIN{printf "%d", w*f}')
+  y=$(awk -v h="$h" -v f="$2" 'BEGIN{printf "%d", h*f}')
+  echo "tap frac $1,$2 -> $x $y"
+  tap_point "$x" "$y" "frac-$1-$2" || true
 }
 set_size() { adbq shell wm size "$1" >/dev/null 2>&1; adbq shell wm density "$2" >/dev/null 2>&1; sleep 3; }
 restart_app() {
