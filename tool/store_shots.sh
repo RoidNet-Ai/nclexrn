@@ -239,7 +239,9 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
   sleep 9
   restart_app
   check_screen "$START_PRACTICE" "${LANG}_home_first"
-  tap_frac 0.94 0.084
+  # The gear sits at the top-right of the app bar on a phone but not at the
+  # same fraction on a tablet, so find it by its label first.
+  tap_any "Settings|الإعدادات" || tap_frac 0.94 0.084
   sleep 2
   check_screen "Language|اللغة" "${LANG}_settings_open"
   tap_any "$LANG_PICK" || { if [ "$LANG" = "ar" ]; then tap_frac 0.49 0.214; else tap_frac 0.23 0.214; fi; }
