@@ -39,7 +39,7 @@ OUT=store-shots
 mkdir -p "$OUT" "$OUT/rejected"
 APK="${APK:-build/app/outputs/flutter-apk/app-release.apk}"
 LANGS="${1:-en,ar}"
-SIZES="${SIZES:-1290x2796:480 2048x2732:320}"
+SIZES="${SIZES:-1290x2796:480}"
 BAD=0
 
 
@@ -112,6 +112,14 @@ shot() {
     timeout 90 adb exec-out screencap -p > "$OUT/rejected/$name.png" 2>/dev/null
     BAD=$((BAD+1)); return 1
   fi
+  local bad
+  for bad in "free" "Free" "مجاني" "gratis" "Gratis" "price" "Price" "سعر" "Test Ad" "No ad manager" "لا يوجد مدير" "Developed by RoidNet"; do
+    if grep -q -F -- "$bad" "$OUT/ui.xml"; then
+      echo "::error::$name: screen text contains banned '$bad'"
+      cp "$OUT/ui.xml" "$OUT/rejected/BANNED_$name.xml" 2>/dev/null
+      BAD=$((BAD+1)); return 1
+    fi
+  done
   timeout 90 adb exec-out screencap -p > "$OUT/$name.png" 2>/dev/null
   cp "$OUT/ui.xml" "$OUT/$name.xml" 2>/dev/null
   sd=$(identify -format '%[fx:standard_deviation]' "$OUT/$name.png" 2>/dev/null || true)
@@ -220,9 +228,9 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
     shot "${TAG}_20_quiz" "$Q1"
     tap_frac 0.5 0.55
     shot "${TAG}_21_quiz_selected" "$Q1"
-    tap_any "Check|Submit|Show answer|تحقق|أظهر الإجابة" || true
+    tap_any "$SUBMIT" || true
     sleep 2
-    shot "${TAG}_22_rationale"
+    shot "${TAG}_22_rationale" "$WHY"
     adb shell input swipe 500 1600 500 700 400; sleep 2
     shot "${TAG}_23_rationale_scrolled"
     go_home "$START_PRACTICE" || true
@@ -234,6 +242,16 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
     shot "${TAG}_50_progress" "$READY"
     adb shell input swipe 500 1700 500 800 400; sleep 2
     shot "${TAG}_51_progress_scrolled" "$READY"
+    go_home "$START_PRACTICE" || true
+    tap_until "$CASE_STUDY" "$FLAG_MARK" || true
+    shot "${TAG}_13_nextgen" "$FLAG_MARK"
+    go_home "$START_PRACTICE" || true
+    tap_until "$WEAK_DRILL" "$FLAG_MARK" || true
+    shot "${TAG}_14_weak" "$FLAG_MARK"
+    go_home "$START_PRACTICE" || true
+    tap_until "$REVIEW" "$REVIEW_T" || true
+    tap_until "$START_FLAGGED" "$FLAG_MARK" || true
+    shot "${TAG}_41_flagged" "$FLAG_MARK"
   done
 done
 
