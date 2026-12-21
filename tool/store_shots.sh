@@ -4,6 +4,7 @@
 # screen must contain a string that proves which screen it is. A frame that
 # fails either check is written to store-shots/rejected/ and the run fails.
 set -uo pipefail
+adbq() { timeout 90 adb "$@" || echo "adb timeout: $*"; }
 PKG="${PKG:-com.roidnet.nclexrn}"
 OUT=store-shots
 mkdir -p "$OUT" "$OUT/rejected"
@@ -13,14 +14,14 @@ SIZES="${SIZES:-1290x2796:480 2048x2732:320}"
 BAD=0
 
 dump_ui() {
-  adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1
+  adbq shell rm -f /sdcard/ui.xml >/dev/null 2>&1
+  adbq shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adbq pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1
 }
 ensure_app() {
   local tries=0 focus
   while [ "$tries" -lt 3 ]; do
-    focus=$(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus || true)
+    focus=$(timeout 60 adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus || true)
     if printf '%s' "$focus" | grep -q "$PKG"; then return 0; fi
     echo "not foreground (${focus:-none}); starting app"
     adb shell am start -W -n "$PKG/.MainActivity" >/dev/null 2>&1
@@ -66,7 +67,7 @@ tap_any() {
 }
 # tap_until <candidates> <expected substring> [tries]
 tap_until() {
-  local cands="$1" expect="$2" n="${3:-3}" i=0
+  local cands="$1" expect="$2" n="${3:-2}" i=0
   while [ "$i" -lt "$n" ]; do
     tap_any "$cands" || true
     sleep 2
@@ -100,7 +101,7 @@ adb install "$APK" || { echo "::error::install failed"; exit 1; }
 adb logcat -c >/dev/null 2>&1
 
 for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
-  echo "===== language $LANG ====="
+  echo "===== language $LANG at $(date -u +%H:%M:%S) ====="
   if [ "$LANG" = "ar" ]; then
     TAB_PRACTICE="الجولات"; TAB_EXAM="اختبار تجريبي"; TAB_REVIEW="الأخطاء"; TAB_PROGRESS="التقدم"
     START_PRACTICE="ابدأ التدريب"; START_EXAM="ابدأ الاختبار التجريبي"; CONFIRM="ابدأ"
@@ -137,7 +138,7 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
   for S in $SIZES; do
     PX="${S%%:*}"; DPI="${S##*:}"
     TAG="${LANG}_${PX}"
-    echo "----- $TAG -----"
+    echo "----- $TAG at $(date -u +%H:%M:%S) -----"
     set_size "$PX" "$DPI"
     restart_app
     shot "${TAG}_10_home" "NCLEX"
