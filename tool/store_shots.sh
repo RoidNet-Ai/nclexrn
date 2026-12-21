@@ -224,38 +224,28 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
     START_PRACTICE="ابدأ التدريب"; Q1="السؤال 1 من"; EXAM="اختبار تجريبي"; EXAM_FACT="اختبار تكيفي"
     REVIEW="الأخطاء"; REVIEW_T="مراجعة الأخطاء"; PROGRESS="التقدم"; READY="جاهزيتك"; LANG_PICK="العربية"
     SUBMIT="تحقق|أرسل|أظهر الإجابة"; WHY="لماذا كل إجابة"; FLAG_MARK="السؤال 1 من"; FLAG_TITLE="الأسئلة المعلّمة"
-    CASE_STUDY="دراسات حالة الجيل الجديد"; WEAK_DRILL="درّب أضعف موضوع عندي"; START_FLAGGED="راجع المعلّمة"
+    CASE_STUDY="دراسات حالة الجيل الجديد"; WEAK_DRILL="درّب أضعف موضوع عندي"; SETTINGS_HDR="اللغة"
   else
     START_PRACTICE="Start practice"; Q1="Question 1 of"; EXAM="Mock exam"; EXAM_FACT="computer adaptive"
     REVIEW="Mistakes"; REVIEW_T="Mistakes review"; PROGRESS="Progress"; READY="Your readiness"; LANG_PICK="English"
     SUBMIT="Check|Submit|Show answer"; WHY="Why each answer"; FLAG_MARK="Question 1 of"; FLAG_TITLE="Flagged questions"
-    CASE_STUDY="Next-Gen case studies"; WEAK_DRILL="Train my weakest topic"; START_FLAGGED="Review flagged"
+    CASE_STUDY="Next-Gen case studies"; WEAK_DRILL="Train my weakest topic"; SETTINGS_HDR="Language"
   fi
   adbq shell pm clear "$PKG" >/dev/null 2>&1
   set_size 1290x2796 480
   restart_app
   shot "${LANG}_onboarding"
   tap_any "Skip|تخطي" || true
-  # Onboarding finishes by awaiting the entitlement check with a 4 s timeout;
-  # force-stopping before that leaves the app un-onboarded and the next start
-  # lands back on onboarding instead of home.
   sleep 9
-  restart_app                      # the post-onboarding paywall shows once only
+  restart_app
   check_screen "$START_PRACTICE" "${LANG}_home_first"
-  # settings gear sits at the top-right of the home app bar
   tap_frac 0.94 0.084
   sleep 2
   check_screen "Language|اللغة" "${LANG}_settings_open"
-  if [ "$LANG" = "ar" ]; then
-    for X in 0.49 0.52 0.46; do
-      tap_frac "$X" 0.214; sleep 3; dump_ui
-      if grep -q -F -- "اللغة" "$OUT/ui.xml"; then break; fi
-      echo "language still not Arabic after x=$X"
-    done
-  else
-    tap_frac 0.23 0.214; sleep 3
-  fi
-  check_screen "$START_PRACTICE" "${LANG}_language_set"
+  tap_any "$LANG_PICK" || { if [ "$LANG" = "ar" ]; then tap_frac 0.49 0.214; else tap_frac 0.23 0.214; fi; }
+  sleep 3
+  dump_ui
+  if grep -q -F -- "$SETTINGS_HDR" "$OUT/ui.xml"; then echo "language ok: $LANG"; else echo "MISSED: settings not in $LANG"; MISS=$((MISS+1)); fi
   adbq shell input keyevent KEYCODE_BACK; sleep 2
   ensure_app || true
 
@@ -289,10 +279,14 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
     go_home "$START_PRACTICE" || true
     adb shell input swipe 500 1700 500 900 400; sleep 2
     tap_until "$CASE_STUDY" "$FLAG_MARK" || true
+    tap_any "Start|ابدأ|Start this round|ابدأ هذه الجولة" || true
+    sleep 2
     shot "${TAG}_13_nextgen" "$FLAG_MARK"
     go_home "$START_PRACTICE" || true
     adb shell input swipe 500 1700 500 900 400; sleep 2
     tap_until "$WEAK_DRILL" "$FLAG_MARK" || true
+    tap_any "Start|ابدأ|Start this round|ابدأ هذه الجولة" || true
+    sleep 2
     shot "${TAG}_14_weak" "$FLAG_MARK"
     go_home "$START_PRACTICE" || true
     tap_until "$REVIEW" "$REVIEW_T" || true
