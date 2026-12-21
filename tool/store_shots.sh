@@ -262,6 +262,15 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
     tap_until "$START_PRACTICE" "$Q1" || true
     sleep 2
     shot "${TAG}_20_quiz" "$Q1"
+    # Answer ten questions in this room first, so the progress screen shows a
+    # reader partway through instead of a fresh install at 0%.
+    for i in $(seq 1 10); do
+      case $((i % 4)) in 0) AY=0.500 ;; 1) AY=0.573 ;; 2) AY=0.646 ;; 3) AY=0.719 ;; esac
+      tap_frac 0.5 "$AY" || true; sleep 1
+      tap_any "$SUBMIT" || true; sleep 1
+      tap_any "Next|التالي" || true; sleep 1
+    done
+    go_home "$START_PRACTICE" || true
     tap_frac 0.5 0.55
     shot "${TAG}_21_quiz_selected" "$Q1"
     tap_any "$SUBMIT" || true
@@ -277,6 +286,16 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
     tap_any "Start|ابدأ" || true
     sleep 4
     shot "${TAG}_31_exam_running" "$EXAM_TOTAL"
+    # Answer the whole exam so the result screen has answers in it, and keep
+    # every question as a candidate frame: the select-all-that-apply items sit
+    # deeper in the round and cannot be identified from the walk alone.
+    for i in $(seq 1 25); do
+      case $((i % 4)) in 0) AY=0.500 ;; 1) AY=0.573 ;; 2) AY=0.646 ;; 3) AY=0.719 ;; esac
+      tap_frac 0.5 "$AY" || true; sleep 1
+      shot "${TAG}_31e_$i" || true
+      tap_any "Next|التالي" || true; sleep 1
+    done
+    shot "${TAG}_32_exam_result" || true
     adbq shell input keyevent KEYCODE_BACK; sleep 2
     go_home "$START_PRACTICE" || true
     tap_until "$REVIEW" "$REVIEW_T" || true
@@ -291,6 +310,14 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
     tap_any "Start|ابدأ|Start this round|ابدأ هذه الجولة" || true
     sleep 2
     shot "${TAG}_13_nextgen" "$FLAG_MARK"
+    # Walk deeper into the next-gen room: keep every question as a candidate.
+    for i in $(seq 1 10); do
+      case $((i % 4)) in 0) AY=0.500 ;; 1) AY=0.573 ;; 2) AY=0.646 ;; 3) AY=0.719 ;; esac
+      tap_frac 0.5 "$AY" || true; sleep 1
+      tap_any "Check|Submit|Show answer|تحقق|أرسل|أظهر الإجابة" || true; sleep 1
+      shot "${TAG}_13n_$i" || true
+      tap_any "Next|التالي" || true; sleep 1
+    done
     go_home "$START_PRACTICE" || true
     adb shell input swipe 500 1700 500 900 400; sleep 2
     tap_until "$WEAK_DRILL" "$FLAG_MARK" || true
