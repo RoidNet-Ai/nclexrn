@@ -10,7 +10,7 @@ SRC, OUT = sys.argv[1], sys.argv[2]
 # (capture, en headline, ar headline)
 SHOTS = [
     ("04-home.png", "Patient rounds\n728 questions, 252 free", "جولة المرضى\n728 سؤالًا، 252 مجانيًا"),
-    ("09-quiz.png", "Tap a room\nquestions start", "اضغط الغرفة\nتبدأ الأسئلة"),
+    ("09-quiz.png", "Tap a room\nquestions start", "اضغط على الغرفة\nلتبدأ الأسئلة"),
     ("10-rationale.png", "A reason for\nevery answer", "سبب واضح\nلكل إجابة"),
     ("02-paywall.png", "Pro opens\neverything", "Pro يفتح\nكل شيء"),
     ("11-settings.png", "English and\nArabic", "عربي\nوإنجليزي"),
