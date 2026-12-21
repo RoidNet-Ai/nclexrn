@@ -11,6 +11,9 @@ on:
         type: string
         required: true
         default: 'en,ar'
+  push:
+    branches:
+      - 'store/**'
 concurrency:
   group: store-shots
   cancel-in-progress: false
@@ -50,7 +53,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
           script: |
-            bash tool/store_shots.sh "${{ inputs.langs }}"
+            bash tool/store_shots.sh "${{ inputs.langs || 'en,ar' }}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
