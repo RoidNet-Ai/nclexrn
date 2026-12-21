@@ -102,10 +102,12 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
     TAB_PRACTICE="الجولات"; TAB_EXAM="اختبار تجريبي"; TAB_REVIEW="الأخطاء"; TAB_PROGRESS="التقدم"
     START_PRACTICE="ابدأ التدريب"; START_EXAM="ابدأ الاختبار التجريبي"; CONFIRM="ابدأ"
     SUBMIT="تحقق|أرسل|أظهر الإجابة"; SETTINGS_TITLE="الإعدادات"; LANG_PICK="العربية"
+    CASE_STUDY="دراسات حالة الجيل الجديد"; WEAK_DRILL="درّب أضعف موضوع عندي"; START_FLAGGED="راجع المعلّمة"
   else
     TAB_PRACTICE="Rounds"; TAB_EXAM="Mock exam"; TAB_REVIEW="Mistakes"; TAB_PROGRESS="Progress"
     START_PRACTICE="Start practice"; START_EXAM="Start mock exam"; CONFIRM="Start"
     SUBMIT="Check|Submit|Show answer"; SETTINGS_TITLE="Settings"; LANG_PICK="English"
+    CASE_STUDY="Next-Gen case studies"; WEAK_DRILL="Train my weakest topic"; START_FLAGGED="Review flagged"
   fi
   adb shell pm clear "$PKG" >/dev/null 2>&1
   set_size 1290x2796 480
@@ -141,6 +143,14 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
     adb shell input swipe 500 1700 500 800 400; sleep 2
     shot "${TAG}_12_home_scrolled2" "$TAB_PRACTICE"
     adb shell input swipe 500 900 500 1700 400; sleep 2
+    tap_until "$CASE_STUDY" "Question 1 of|سؤال 1 من|1 of" 2 || true
+    shot "${TAG}_13_nextgen" "Question 1 of|سؤال 1 من|1 of"
+    adb shell input keyevent KEYCODE_BACK; sleep 2
+    ensure_app || true
+    tap_until "$WEAK_DRILL" "Question 1 of|سؤال 1 من|1 of" 2 || true
+    shot "${TAG}_14_weak" "Question 1 of|سؤال 1 من|1 of"
+    adb shell input keyevent KEYCODE_BACK; sleep 2
+    ensure_app || true
     tap_until "$START_PRACTICE" "Question 1 of|سؤال 1 من|1 of" 3 || true
     sleep 2
     shot "${TAG}_20_quiz_question" "Question 1 of|سؤال 1 من|1 of"
@@ -165,6 +175,10 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
     ensure_app || true
     tap_until "$TAB_REVIEW" "$TAB_REVIEW" 3 || true
     shot "${TAG}_40_review" "$TAB_REVIEW"
+    tap_until "$START_FLAGGED" "Question 1 of|سؤال 1 من|1 of" 2 || true
+    shot "${TAG}_41_flagged" "Question 1 of|سؤال 1 من|1 of"
+    adb shell input keyevent KEYCODE_BACK; sleep 2
+    ensure_app || true
     tap_until "$TAB_PROGRESS" "$TAB_PROGRESS" 3 || true
     shot "${TAG}_50_progress" "$TAB_PROGRESS"
     adb shell input swipe 500 1700 500 800 400; sleep 2
