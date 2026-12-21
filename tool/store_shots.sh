@@ -1,24 +1,51 @@
 #!/usr/bin/env bash
 # Store screenshot capture from the real release APK on a real emulator.
-# Drives the running app with adb (uiautomator label taps), captures native
-# PNGs at each store pixel size, and saves the UI tree beside every frame so
-# a failed tap is diagnosable from the artifacts.
-# No app code, no store upload. Output: store-shots/<lang>_<size>_<step>.png
+# Drives the running app with adb and captures native PNGs at the store's
+# own pixel sizes. Before every capture it asserts the app is the focused
+# window, because a BACK that exits the app otherwise records the launcher.
+# Saves the uiautomator tree beside every frame. No app code, no upload.
 set -uo pipefail
-PKG=com.roidnet.nclexrn
+PKG="${PKG:-com.roidnet.nclexrn}"
 OUT=store-shots
 mkdir -p "$OUT"
 APK="${APK:-build/app/outputs/flutter-apk/app-release.apk}"
 LANGS="${1:-en,ar}"
+SIZES="${SIZES:-1290x2796:480 2048x2732:320}"
 
-shot() { adb exec-out screencap -p > "$OUT/$1.png" 2>/dev/null; echo "shot $1"; }
 dump_ui() {
   adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
   adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1
 }
-# tap_any "Label A|Label B" -> taps the first node whose text/content-desc
-# contains one of the candidates (case-insensitive), else prints MISS.
+ensure_app() {
+  local tries=0 focus
+  while [ "$tries" -lt 3 ]; do
+    focus=$(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus || true)
+    if printf '%s' "$focus" | grep -q "$PKG"; then return 0; fi
+    echo "not foreground (${focus:-none}); starting app"
+    adb shell am start -W -n "$PKG/.MainActivity" >/dev/null 2>&1
+    sleep 7
+    tries=$((tries + 1))
+  done
+  echo "WARN: app not confirmed foreground"
+  return 1
+}
+FLAT=0
+shot() {
+  ensure_app
+  adb exec-out screencap -p > "$OUT/$1.png" 2>/dev/null
+  dump_ui
+  cp "$OUT/ui.xml" "$OUT/$1.xml" 2>/dev/null
+  # A flat frame is a launcher, a blank screen or a frozen app: fail loudly
+  # rather than ship it. standard deviation over the whole image.
+  local sd
+  sd=$(identify -format '%[fx:standard_deviation]' "$OUT/$1.png" 2>/dev/null || true)
+  if [ -n "$sd" ] && awk -v v="$sd" 'BEGIN{exit !(v < 0.03)}'; then
+    echo "::error::flat frame $1 (standard deviation $sd)"
+    FLAT=$((FLAT + 1))
+  fi
+  echo "shot $1 (sd=${sd:-n/a})"
+}
 tap_any() {
   local cands="$1" needle xy
   dump_ui
@@ -30,27 +57,18 @@ tap_any() {
   echo "MISS: $cands"
   return 1
 }
-# tap_frac x y : tap at a fraction of the current screen
 tap_frac() {
-  local w h
-  w=$(adb shell wm size | sed -E 's/.*: ([0-9]+)x([0-9]+).*/\1/')
-  h=$(adb shell wm size | sed -E 's/.*: ([0-9]+)x([0-9]+).*/\2/')
-  local x y
+  local w h x y
+  read -r w h < <(adb shell wm size | sed -E 's/.*: ([0-9]+)x([0-9]+).*/\1 \2/')
   x=$(awk -v w="$w" -v f="$1" 'BEGIN{printf "%d", w*f}')
   y=$(awk -v h="$h" -v f="$2" 'BEGIN{printf "%d", h*f}')
-  echo "tap frac $1,$2 -> $x $y"
-  adb shell input tap "$x" "$y"; sleep 2
+  echo "tap frac $1,$2 -> $x $y"; adb shell input tap "$x" "$y"; sleep 2
 }
-set_size() { # $1 = WxH, $2 = dpi
-  adb shell wm size "$1" >/dev/null 2>&1
-  adb shell wm density "$2" >/dev/null 2>&1
-  sleep 2
-}
+set_size() { adb shell wm size "$1" >/dev/null 2>&1; adb shell wm density "$2" >/dev/null 2>&1; sleep 3; }
 restart_app() {
-  adb shell am force-stop "$PKG" >/dev/null 2>&1
-  sleep 1
-  adb shell am start -W -n "$PKG/.MainActivity" >/dev/null 2>&1
-  sleep 9
+  adb shell am force-stop "$PKG" >/dev/null 2>&1; sleep 1
+  adb shell am start -W -n "$PKG/.MainActivity" >/dev/null 2>&1; sleep 9
+  ensure_app
 }
 
 adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1
@@ -61,29 +79,27 @@ adb logcat -c >/dev/null 2>&1
 
 for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
   echo "===== language $LANG ====="
-  # Fresh state so onboarding and the first-run paywall are captured once,
-  # then set the app language from its own settings segment.
   adb shell pm clear "$PKG" >/dev/null 2>&1
   set_size 1290x2796 480
   restart_app
-  shot "${LANG}_fresh_00_launch"
+  shot "${LANG}_onboarding"
   tap_any "Skip|تخطي|Next|التالي"
   sleep 2
-  shot "${LANG}_fresh_01_after_onboarding"
+  shot "${LANG}_after_onboarding"
   tap_any "Not now|ليس الآن|Close|إغلاق"
   sleep 2
-  shot "${LANG}_fresh_02_home"
-  # settings -> language segment (labels are literal English/العربية)
+  shot "${LANG}_home_first"
   tap_frac 0.93 0.045
   sleep 2
-  shot "${LANG}_fresh_03_settings"
+  shot "${LANG}_settings_first"
   if [ "$LANG" = "ar" ]; then tap_any "العربية"; else tap_any "English"; fi
   sleep 2
-  shot "${LANG}_fresh_04_lang_set"
+  shot "${LANG}_lang_set"
   adb shell input keyevent KEYCODE_BACK; sleep 2
+  ensure_app
 
-  for SIZE in 1290x2796:480 1179x2556:480 2048x2732:320 1080x1920:480; do
-    PX="${SIZE%%:*}"; DPI="${SIZE##*:}"
+  for S in $SIZES; do
+    PX="${S%%:*}"; DPI="${S##*:}"
     TAG="${LANG}_${PX}"
     echo "----- $TAG -----"
     set_size "$PX" "$DPI"
@@ -94,10 +110,12 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
     adb shell input swipe 500 1700 500 800 400; sleep 2
     shot "${TAG}_12_home_scrolled2"
     adb shell input swipe 500 900 500 1700 400; sleep 2
-    # practice -> a real question, answer it, read the rationale
+    ensure_app
     tap_any "Start practice|ابدأ التدريب"
     sleep 2
     shot "${TAG}_20_quiz_question"
+    adb shell input swipe 500 1500 500 1100 300; sleep 1
+    shot "${TAG}_20b_quiz_question_full"
     tap_frac 0.5 0.42
     shot "${TAG}_21_quiz_selected"
     tap_any "Check|Submit|Show answer|إظهار الإجابة|تحقق|أرسل"
@@ -105,9 +123,10 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
     shot "${TAG}_22_rationale"
     adb shell input swipe 500 1600 500 700 400; sleep 2
     shot "${TAG}_23_rationale_scrolled"
+    # one BACK only: the quiz is a pushed route, a second one exits the app
     adb shell input keyevent KEYCODE_BACK; sleep 2
-    adb shell input keyevent KEYCODE_BACK; sleep 2
-    # mock exam tab
+    ensure_app
+    shot "${TAG}_24_after_quiz"
     tap_any "Mock exam|اختبار تجريبي"
     sleep 2
     shot "${TAG}_30_exam"
@@ -117,7 +136,7 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
     sleep 4
     shot "${TAG}_31_exam_running"
     adb shell input keyevent KEYCODE_BACK; sleep 2
-    adb shell input keyevent KEYCODE_BACK; sleep 2
+    ensure_app
     tap_any "Mistakes|الأخطاء"
     sleep 2
     shot "${TAG}_40_review"
@@ -135,10 +154,14 @@ done
 adb shell wm size reset >/dev/null 2>&1
 adb shell wm density reset >/dev/null 2>&1
 echo "--- crash check ---"
-if adb logcat -d 2>/dev/null | grep -E 'FATAL EXCEPTION|ANR in com.roidnet.nclexrn' >/dev/null; then
+if adb logcat -d 2>/dev/null | grep -E 'FATAL EXCEPTION|ANR in '"$PKG" >/dev/null; then
   echo "::error::FATAL or ANR in logcat"
 else
   echo "OK: no FATAL/ANR"
 fi
-ls -la "$OUT" | tail -20
+ls "$OUT" | wc -l
+if [ "$FLAT" -gt 0 ]; then
+  echo "::error::$FLAT flat frame(s) captured; the set is not usable"
+  exit 1
+fi
 exit 0
