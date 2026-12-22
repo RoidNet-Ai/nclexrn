@@ -156,3 +156,25 @@ difference on the screen area, which is the fix confirming itself.
 One thing this check cannot clear: on the tablet captures the app's nav bar is
 followed by the launcher's app row, because the app is windowed over the
 launcher. That is the capture defect above, not a crop.
+
+## A wait condition the destination shares with the place you leave is not a wait condition
+`tap_until` waited for the round counter ("السؤال 1 من" / "Question 1 of") before
+shooting the Next-Gen frame. The plain quiz screen carries that same counter, so
+the loop exited on the first question card it landed on and the Arabic pass
+photographed an ordinary question as the Next-Gen screen. The label was never
+wrong: `CASE_STUDY` already held the Arabic card title from `app_ar.arb`. The
+wait now uses the Next-Gen chip (`nextGen` in `lib/l10n/app_*.arb`: "Next-Gen
+practice" / "تدريب الجيل الجديد"), which exists only on the destination, and the
+frame shot asserts the same string.
+
+Generalise it: before any wait or assertion, name the string that only the
+destination carries. If the origin screen also carries it, the check passes on
+the origin and proves nothing. This is the third instance of the class in one
+day (rationale screen, "Question 1 of" on the next-gen entry, and this one).
+
+## The tablet bottom strip is the Android taskbar, not a window
+The app's own node reports `[0,0][2048,2612]` on a 2048x2732 display. The missing
+120px is `config_taskbarHeight`, the launcher's taskbar, which sits outside the
+app window and cannot be removed by a launch mode or an immersive flag. The
+compositor trims exactly those 120px (`TRIM_BOTTOM=120`) and keeps the app's own
+navigation bar and its labels.
