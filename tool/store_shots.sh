@@ -160,6 +160,25 @@ shot() {
   fi
   echo "shot $name (sd=${sd:-n/a})"
 }
+open_settings() {
+  local x y
+  tap_any "Settings|الإعدادات" >/dev/null 2>&1 || true
+  sleep 2; dump_ui
+  if grep -q -F "Language" "$OUT/ui.xml" || grep -q -F "اللغة" "$OUT/ui.xml"; then
+    echo "settings open (label)"; return 0
+  fi
+  for y in 110 150 190; do
+    for x in 1120 1170 1220 1265; do
+      tap_point "$x" "$y" "gear sweep"
+      sleep 2; dump_ui
+      if grep -q -F "Language" "$OUT/ui.xml" || grep -q -F "اللغة" "$OUT/ui.xml"; then
+        echo "settings open at $x,$y"; return 0
+      fi
+      ensure_app >/dev/null 2>&1 || restart_app
+    done
+  done
+  echo "MISSED: settings never opened"; return 1
+}
 tap_any() {
   local cands="$1" needle xy
   dump_ui
@@ -301,7 +320,10 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
   check_screen "$START_PRACTICE" "${LANG}_home_first"
   # The gear sits at the top-right of the app bar on a phone but not at the
   # same fraction on a tablet, so find it by its label first.
-  transition "${LANG}_settings" "Language|اللغة" tap_any "Settings|الإعدادات" || transition "${LANG}_settings_retry" "Language|اللغة" tap_top_right
+  # The gear is an unlabelled icon, and its position moves with the layout, so
+  # the label lookup can miss and a single fixed tap can land on nothing. Sweep
+  # the app bar and stop on the first tap that actually opens Settings.
+  open_settings || transition "${LANG}_settings_retry" "Language|اللغة" tap_top_right
   tap_any "$LANG_PICK" || { if [ "$LANG" = "ar" ]; then tap_frac 0.49 0.214; else tap_frac 0.23 0.214; fi; }
   sleep 3
   dump_ui
