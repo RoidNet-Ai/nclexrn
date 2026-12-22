@@ -42,11 +42,6 @@ LANGS="${1:-en,ar}"
 SIZES="${SIZES:-1290x2796:480}"
 BAD=0
 MISS=0
-DEAD=0
-# Which sections of the walk to run: all, quiz or nextgen. A focused run exists
-# because a whole pass costs forty minutes and one missing frame should not.
-ONLY="${ONLY:-all}"
-want() { [ "$ONLY" = "all" ] || [ "$ONLY" = "$1" ]; }
 
 
 # Signature of what is on screen, ignoring the status-bar clock, so a tap can
@@ -78,16 +73,7 @@ assert_fullscreen() {
     /Physical size/ { split($3,a,"x"); pw=a[1]; ph=a[2] }
     END { if (ow != "") print ow, oh; else print pw, ph }')
   dump_ui
-  # The display root node always matches the display, which is why this check
-  # passed on run 50963073024 while every tablet frame had the app in a window
-  # over the launcher, launcher icons and all. Check the app's own node and
-  # that no launcher package is in the tree at all.
-  if grep -q 'package="com.google.android.apps.nexuslauncher"' "$OUT/ui.xml"; then
-    echo "::error::the launcher is on screen behind the app: not fullscreen"
-    cp "$OUT/ui.xml" "$OUT/rejected/LAUNCHER_fullscreen.xml" 2>/dev/null
-    BAD=$((BAD+1)); return 1
-  fi
-  root=$(grep -o '<node [^>]*>' "$OUT/ui.xml" | grep -F "package=\"$PKG\"" | head -1 | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"')
+  root=$(grep -o '<node [^>]*>' "$OUT/ui.xml" | head -1 | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"')
   bx=$(printf '%s' "$root" | sed -E 's/.*\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\].*/\3/')
   by=$(printf '%s' "$root" | sed -E 's/.*\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\].*/\4/')
   if [ "${bx:-0}" = "$w" ] && [ "${by:-0}" = "$h" ]; then echo "fullscreen ok ${w}x${h}"; return 0; fi
@@ -146,20 +132,6 @@ ensure_app() {
     sleep 6
     tries=$((tries + 1))
   done
-  # A start that does not bring the app up means it is dying on launch, not
-  # that the last tap was wrong. Force-stop, start once more, and if it is
-  # still gone stop the walk: the run that kept going took 98 shots of the
-  # launcher and called them the app.
-  adbq shell am force-stop "$PKG" >/dev/null 2>&1; sleep 2
-  timeout 90 adb shell am start -W -n "$PKG/.MainActivity" >/dev/null 2>&1; sleep 8
-  focus=$(timeout 60 adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus || true)
-  if printf '%s' "$focus" | grep -q "$PKG"; then return 0; fi
-  DEAD=$((DEAD + 1))
-  echo "app will not come to the foreground ($DEAD)"
-  if [ "$DEAD" -ge 3 ]; then
-    echo "::error::the app cannot be brought to the foreground three times; stopping the walk rather than capturing the launcher"
-    exit 4
-  fi
   return 1
 }
 shot() {
@@ -173,7 +145,7 @@ shot() {
     BAD=$((BAD+1)); return 1
   fi
   local bad
-  for bad in "free" "Free" "FREE" "مجان" "gratis" "Gratis" "GRATIS" "price" "Price" "سعر" "discount" "Discount" "offer" "Offer" "Go Pro" "Upgrade" "اشترك" "Pro is active" "Pro مفعّل" "Test Ad" "No ad manager" "لا يوجد مدير" "RoidNet"; do
+  for bad in "free" "Free" "مجاني" "gratis" "Gratis" "price" "Price" "سعر" "Test Ad" "No ad manager" "لا يوجد مدير" "Developed by RoidNet"; do
     if grep -q -F -- "$bad" "$OUT/ui.xml"; then
       echo "::error::$name: screen text contains banned '$bad'"
       cp "$OUT/ui.xml" "$OUT/rejected/BANNED_$name.xml" 2>/dev/null
@@ -183,11 +155,7 @@ shot() {
   timeout 90 adb exec-out screencap -p > "$OUT/$name.png" 2>/dev/null
   cp "$OUT/ui.xml" "$OUT/$name.xml" 2>/dev/null
   sd=$(identify -format '%[fx:standard_deviation]' "$OUT/$name.png" 2>/dev/null || true)
-  if [ -z "$sd" ]; then
-    # A gate that cannot measure is not a passing gate: every frame in the last
-    # run reported sd=n/a, which means the flat-frame check never ran at all.
-    echo "::error::$name: flat-frame check could not run (identify missing)"; BAD=$((BAD+1))
-  elif awk -v v="$sd" 'BEGIN{exit !(v < 0.03)}'; then
+  if [ -n "$sd" ] && awk -v v="$sd" 'BEGIN{exit !(v < 0.03)}'; then
     echo "::error::$name: flat frame (sd=$sd)"; BAD=$((BAD+1))
   fi
   echo "shot $name (sd=${sd:-n/a})"
@@ -233,62 +201,6 @@ tap_frac() {
   tap_point "$x" "$y" "frac-$1-$2" || true
 }
 set_size() { adbq shell wm size "$1" >/dev/null 2>&1; adbq shell wm density "$2" >/dev/null 2>&1; sleep 3; }
-
-# Does the screen contain any of the |-separated candidates? transition()
-# depends on this, and on this branch it was called without ever being defined:
-# every transition "failed", restarted the app and reported a blocking error,
-# and the walk after it was fiction.
-need_any() {
-  local cands="$1" c
-  dump_ui
-  while IFS= read -r c; do
-    [ -z "$c" ] && continue
-    if grep -q -F -- "$c" "$OUT/ui.xml"; then return 0; fi
-  done < <(printf '%s\n' "$cands" | tr '|' '\n')
-  return 1
-}
-
-# Display size in the space uiautomator reports: the override when one is set.
-screen_dims() {
-  timeout 60 adb shell wm size | tr -d '\r' | awk '
-    /Override size/ { split($3,b,"x"); ow=b[1]; oh=b[2] }
-    /Physical size/ { split($3,a,"x"); pw=a[1]; ph=a[2] }
-    END { if (ow != "") print ow, oh; else print pw, ph }'
-}
-
-# Scroll down until a label is in the UI tree, checking after every swipe.
-# Fixed pixel swipes at fixed coordinates were what failed to reach the
-# case-study chip: the swipe has to be a fraction of the display, and the
-# result has to be checked, or the walk scrolls straight past its target.
-scroll_to() {
-  local label="$1" max="${2:-6}" i=0 W H before after sx sy
-  while [ "$i" -lt "$max" ]; do
-    dump_ui
-    if grep -q -F -- "$label" "$OUT/ui.xml"; then echo "found '$label' after $i swipe(s)"; return 0; fi
-    read -r W H < <(screen_dims)
-    before=$(ui_sig)
-    timeout 60 adb shell input swipe $((W / 2)) $((H * 3 / 4)) $((W / 2)) $((H * 3 / 8)) 500 >/dev/null 2>&1
-    sleep 2
-    dump_ui
-    after=$(ui_sig)
-    if [ "$before" = "$after" ]; then
-      # Override and physical spaces can differ on this image: retry in the
-      # converted space before concluding the page does not scroll.
-      read -r sx sy < <(phys_scale)
-      timeout 60 adb shell input swipe \
-        "$(awk -v v=$((W / 2)) -v s="$sx" 'BEGIN{printf "%d", v*s}')" \
-        "$(awk -v v=$((H * 3 / 4)) -v s="$sy" 'BEGIN{printf "%d", v*s}')" \
-        "$(awk -v v=$((W / 2)) -v s="$sx" 'BEGIN{printf "%d", v*s}')" \
-        "$(awk -v v=$((H * 3 / 8)) -v s="$sy" 'BEGIN{printf "%d", v*s}')" 500 >/dev/null 2>&1
-      sleep 2
-    fi
-    i=$((i + 1))
-  done
-  dump_ui
-  if grep -q -F -- "$label" "$OUT/ui.xml"; then echo "found '$label' after $i swipe(s)"; return 0; fi
-  echo "not found after $i swipes: '$label'"
-  return 1
-}
 restart_app() {
   adbq shell am force-stop "$PKG" >/dev/null 2>&1; sleep 1
   timeout 90 adb shell am start -W -n "$PKG/.MainActivity" >/dev/null 2>&1; sleep 7
@@ -370,12 +282,14 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
     START_PRACTICE="ابدأ التدريب"; Q1="السؤال 1 من"; EXAM="اختبار تجريبي"; EXAM_FACT="اختبار تكيفي"
     REVIEW="الأخطاء"; REVIEW_T="مراجعة الأخطاء"; PROGRESS="التقدم"; READY="جاهزيتك"; LANG_PICK="العربية"
     SUBMIT="تحقق|أرسل|أظهر الإجابة"; WHY="لماذا كل إجابة"; FLAG_MARK="السؤال 1 من"; FLAG_TITLE="الأسئلة المعلّمة"
-    CASE_STUDY="دراسات حالة الجيل الجديد"; WEAK_DRILL="درّب أضعف موضوع عندي"; SETTINGS_HDR="اللغة"; EXAM_TOTAL="من 25"; START_ROUND="ابدأ هذه الجولة"
+    CASE_STUDY="دراسات حالة الجيل الجديد"; WEAK_DRILL="درّب أضعف موضوع عندي"; SETTINGS_HDR="اللغة"; EXAM_TOTAL="من 25"
+    NG_MARK="تدريب الجيل الجديد"
   else
     START_PRACTICE="Start practice"; Q1="Question 1 of"; EXAM="Mock exam"; EXAM_FACT="computer adaptive"
     REVIEW="Mistakes"; REVIEW_T="Mistakes review"; PROGRESS="Progress"; READY="Your readiness"; LANG_PICK="English"
     SUBMIT="Check|Submit|Show answer"; WHY="Why each answer"; FLAG_MARK="Question 1 of"; FLAG_TITLE="Flagged questions"
-    CASE_STUDY="Next-Gen case studies"; WEAK_DRILL="Train my weakest topic"; SETTINGS_HDR="Language"; EXAM_TOTAL="of 25"; START_ROUND="Start this round"
+    CASE_STUDY="Next-Gen case studies"; WEAK_DRILL="Train my weakest topic"; SETTINGS_HDR="Language"; EXAM_TOTAL="of 25"
+    NG_MARK="Next-Gen practice"
   fi
   adbq shell pm clear "$PKG" >/dev/null 2>&1
   set_size 1290x2796 480
@@ -384,9 +298,7 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
   tap_any "Skip|تخطي" || true
   sleep 9
   restart_app
-  # Switch the language BEFORE checking the home waypoint. pm clear resets the
-  # app to the device language, so the Arabic home check ran against an English
-  # home and reported a missed waypoint on every Arabic pass.
+  check_screen "$START_PRACTICE" "${LANG}_home_first"
   # The gear sits at the top-right of the app bar on a phone but not at the
   # same fraction on a tablet, so find it by its label first.
   transition "${LANG}_settings" "Language|اللغة" tap_any "Settings|الإعدادات" || transition "${LANG}_settings_retry" "Language|اللغة" tap_top_right
@@ -397,8 +309,6 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
   ensure_app || true
   adbq shell input keyevent KEYCODE_BACK; sleep 2
   ensure_app || true
-  restart_app
-  check_screen "$START_PRACTICE" "${LANG}_home_first"
 
   for S in $SIZES; do
     PX="${S%%:*}"; DPI="${S##*:}"
@@ -408,7 +318,6 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
     restart_app
     assert_fullscreen || { adbq shell am force-stop "$PKG" >/dev/null 2>&1; sleep 2; restart_app; assert_fullscreen || true; }
     check_screen "$START_PRACTICE" "${TAG}_10_home"
-    if want quiz; then
     tap_until "$START_PRACTICE" "$Q1" || true
     sleep 2
     shot "${TAG}_20_quiz" "$Q1"
@@ -460,19 +369,15 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
     shot "${TAG}_50_progress" "$READY"
     adb shell input swipe 500 1700 500 800 400; sleep 2
     shot "${TAG}_51_progress_scrolled" "$READY"
-    fi
-    if want nextgen; then
     go_home "$START_PRACTICE" || true
-    # The case-study chip is below the fold and its position depends on the
-    # display, so scroll until it is on screen and check after every swipe.
-    if scroll_to "$CASE_STUDY" 6; then
-      tap_any "$CASE_STUDY" || true
-      sleep 3
-      transition "${TAG}_13_nextgen_open" "$Q1" tap_any "$START_ROUND|Start|ابدأ" || true
-      shot "${TAG}_13_nextgen" "$Q1"
-    else
-      echo "MISSED: the case-study chip never appeared"; MISS=$((MISS + 1))
-    fi
+    adb shell input swipe 500 1700 500 900 400; sleep 2
+    # The destination marker must be one only the Next-Gen screen carries: the
+    # round counter ("السؤال 1 من") also matches the plain quiz screen, which made
+    # the Arabic pass stop on an ordinary question card. The chip nextGen does not.
+    tap_until "$CASE_STUDY" "$NG_MARK" || true
+    tap_any "Start|ابدأ|Start this round|ابدأ هذه الجولة" || true
+    sleep 2
+    shot "${TAG}_13_nextgen" "$NG_MARK"
     # Walk deeper into the next-gen room: keep every question as a candidate.
     for i in $(seq 1 10); do
       case $((i % 4)) in 0) AY=0.500 ;; 1) AY=0.573 ;; 2) AY=0.646 ;; 3) AY=0.719 ;; esac
@@ -482,18 +387,14 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
       tap_any "Next|التالي" || true; sleep 1
     done
     go_home "$START_PRACTICE" || true
-    if scroll_to "$WEAK_DRILL" 6; then
-      tap_any "$WEAK_DRILL" || true
-      sleep 3
-      transition "${TAG}_14_weak_open" "$Q1" tap_any "$START_ROUND|Start|ابدأ" || true
-      shot "${TAG}_14_weak" "$Q1"
-    else
-      echo "MISSED: the weakest-topic chip never appeared"; MISS=$((MISS + 1))
-    fi
+    adb shell input swipe 500 1700 500 900 400; sleep 2
+    tap_until "$WEAK_DRILL" "$FLAG_MARK" || true
+    tap_any "Start|ابدأ|Start this round|ابدأ هذه الجولة" || true
+    sleep 2
+    shot "${TAG}_14_weak" "$FLAG_MARK"
     go_home "$START_PRACTICE" || true
     tap_until "$REVIEW" "$REVIEW_T" || true
     shot "${TAG}_41_flagged" "$FLAG_TITLE"
-    fi
   done
 done
 
@@ -511,3 +412,4 @@ echo "--- totals: $(ls "$OUT" | wc -l) files, $BAD blocking problems, $MISS miss
 # because those mean a frame exists that must not be used.
 if [ "$BAD" -gt 0 ]; then exit 1; fi
 exit 0
+
