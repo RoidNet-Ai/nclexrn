@@ -133,3 +133,26 @@ failed separately, in three places, and each time the frames looked plausible:
 
 A string present on two screens proves nothing, and a string asserted before
 the transition completes proves nothing either.
+
+## The bottom edge, checked at 1:1
+
+The compositor does not crop the capture at all: the whole capture is scaled
+into the screen area, so the system gesture bar stays inside the frame and the
+app's own bottom navigation bar keeps its labels. Verified at full resolution on
+a 990x300 crop of the device's bottom edge, on two phone frames whose screens
+carry a bottom nav bar (30_exam, 50_progress): "Rounds / Mock exam / Mistakes /
+Progress" complete, the gesture pill below them inside the bezel, then the
+caption. Same on the iPad geometry with the Arabic nav labels, complete at 1:1.
+
+What the check did turn up is an aspect defect, now fixed. The screen area was
+taken from the frame box, and the box aspect did not match the capture's: the
+phone box was 0.4607 against the capture's 0.4613, the iPad box 0.740 against
+0.7496. Resizing into it squeezed every frame by up to 1.3% horizontally, which
+no one would see by eye but which moves type. The screen rect is now computed
+from the capture's own aspect and centred in the bezel; the phone frame's
+difference from the delivered art went from 4.80 to 4.45 mean absolute
+difference on the screen area, which is the fix confirming itself.
+
+One thing this check cannot clear: on the tablet captures the app's nav bar is
+followed by the launcher's app row, because the app is windowed over the
+launcher. That is the capture defect above, not a crop.

@@ -150,7 +150,17 @@ def compose(capture_path, out_path, geo, eyebrow, headline, caption, rtl=False, 
     cap = Image.open(capture_path).convert("RGB")
     fx0, fy0, fx1, fy1 = geo["frame"]
     bz = geo["bezel"]
-    sw, sh = (fx1 - fx0) - 2 * bz, (fy1 - fy0) - 2 * bz
+    # The screen area comes from the capture's own aspect, never from the frame
+    # box: resizing into a box of a slightly different aspect squeezes the
+    # capture (the phone box was 0.4607 against the capture's 0.4613, and the
+    # iPad box 0.740 against 0.7496), which moves every pixel sideways by a
+    # little and would have been invisible until someone measured the type.
+    fw, fh = (fx1 - fx0) - 2 * bz, (fy1 - fy0) - 2 * bz
+    ar = cap.height / cap.width
+    sw, sh = fw, int(round(fw * ar))
+    if sh > fh:
+        sh, sw = fh, int(round(fh / ar))
+    ox, oy = fx0 + bz + (fw - sw) // 2, fy0 + bz + (fh - sh) // 2
 
     boxes = [(fx0 - 4, fy0 - 4, fx1 + 4, fy1 + 4),
              (0, geo["eyebrow_top"] - 20, W, geo["eyebrow_top"] + 110),
@@ -183,7 +193,7 @@ def compose(capture_path, out_path, geo, eyebrow, headline, caption, rtl=False, 
     inner.paste(screen, (0, 0))
     m = Image.new("L", (sw, sh), 0)
     ImageDraw.Draw(m).rounded_rectangle([0, 0, sw - 1, sh - 1], radius=int(bz * 0.9), fill=255)
-    bg.paste(inner, (fx0 + bz, fy0 + bz), m)
+    bg.paste(inner, (ox, oy), m)
 
     bg.save(out_path)
     return out_path
