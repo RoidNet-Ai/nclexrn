@@ -207,6 +207,43 @@ restart_app() {
   ensure_app || true
 }
 
+
+# Tap the top-right icon of the app bar (the settings gear). Its label is not
+# always exposed and its y position depends on the app bar height, which is not
+# the same fraction of the screen on a phone and on a tablet: on the tablet the
+# fixed 0.084 fraction landed below the app bar, settings never opened, and the
+# walk then pressed BACK out of the app.
+tap_top_right() {
+  local dims xy
+  dump_ui
+  dims=$(timeout 60 adb shell wm size | tr -d '\r' | awk '/Override size/{split($3,b,"x"); print b[1], b[2]; f=1} /Physical size/{split($3,a,"x"); pw=a[1]; ph=a[2]} END{if(!f) print pw, ph}')
+  xy=$(python3 - "$OUT/ui.xml" "$dims" <<'PYX'
+import sys, re
+xml = open(sys.argv[1], encoding='utf-8', errors='replace').read()
+w, h = [int(v) for v in sys.argv[2].split()]
+best = None
+for n in re.findall(r'<node [^>]*>', xml):
+    if 'clickable="true"' not in n:
+        continue
+    m = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
+    if not m:
+        continue
+    x1, y1, x2, y2 = map(int, m.groups())
+    cy = (y1 + y2) / 2
+    if cy > h * 0.15:
+        continue
+    cx = (x1 + x2) // 2
+    if best is None or cx > best[0]:
+        best = (cx, int(cy))
+if best:
+    print(best[0], best[1])
+PYX
+)
+  if [ -z "$xy" ]; then echo "MISS: no clickable in the app bar"; return 1; fi
+  echo "tap top-right -> $xy"
+  tap_point "${xy%% *}" "${xy##* }" "top-right" || true
+}
+
 adbq shell settings put global hide_error_dialogs 1 >/dev/null 2>&1
 adbq shell settings put secure accessibility_enabled 1 >/dev/null 2>&1
 adbq uninstall "$PKG" >/dev/null 2>&1
@@ -241,13 +278,17 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
   check_screen "$START_PRACTICE" "${LANG}_home_first"
   # The gear sits at the top-right of the app bar on a phone but not at the
   # same fraction on a tablet, so find it by its label first.
-  tap_any "Settings|الإعدادات" || tap_frac 0.94 0.084
+  tap_any "Settings|الإعدادات" || tap_top_right
   sleep 2
-  check_screen "Language|اللغة" "${LANG}_settings_open"
+  if ! check_screen "Language|اللغة" "${LANG}_settings_open"; then
+    tap_top_right; sleep 2
+    check_screen "Language|اللغة" "${LANG}_settings_open_retry" || true
+  fi
   tap_any "$LANG_PICK" || { if [ "$LANG" = "ar" ]; then tap_frac 0.49 0.214; else tap_frac 0.23 0.214; fi; }
   sleep 3
   dump_ui
   if grep -q -F -- "$SETTINGS_HDR" "$OUT/ui.xml"; then echo "language ok: $LANG"; else echo "MISSED: settings not in $LANG"; MISS=$((MISS+1)); fi
+  ensure_app || true
   adbq shell input keyevent KEYCODE_BACK; sleep 2
   ensure_app || true
 
