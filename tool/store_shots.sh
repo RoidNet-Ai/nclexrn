@@ -213,6 +213,27 @@ restart_app() {
 # the same fraction of the screen on a phone and on a tablet: on the tablet the
 # fixed 0.084 fraction landed below the app bar, settings never opened, and the
 # walk then pressed BACK out of the app.
+
+# A state change is not done until the screen shows the state it claims. Every
+# transition that matters goes through this: it taps, asserts the destination,
+# and on a miss restarts the app and tries once more. A transition that still
+# fails is a blocking problem, not a note, because everything after it would be
+# captured on the wrong screen and labelled as the right one.
+transition() {
+  local label="$1" expect="$2"; shift 2
+  local a=0
+  while [ "$a" -lt 2 ]; do
+    "$@" || true
+    sleep 2
+    if need_any "$expect" >/dev/null 2>&1; then echo "ok $label -> '$expect'"; return 0; fi
+    a=$((a + 1))
+    echo "transition $label: not at '$expect' (attempt $a)"
+    restart_app
+  done
+  echo "::error::transition $label never reached '$expect'"
+  BAD=$((BAD + 1)); return 1
+}
+
 tap_top_right() {
   local dims xy
   dump_ui
@@ -278,12 +299,7 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
   check_screen "$START_PRACTICE" "${LANG}_home_first"
   # The gear sits at the top-right of the app bar on a phone but not at the
   # same fraction on a tablet, so find it by its label first.
-  tap_any "Settings|الإعدادات" || tap_top_right
-  sleep 2
-  if ! check_screen "Language|اللغة" "${LANG}_settings_open"; then
-    tap_top_right; sleep 2
-    check_screen "Language|اللغة" "${LANG}_settings_open_retry" || true
-  fi
+  transition "${LANG}_settings" "Language|اللغة" tap_any "Settings|الإعدادات" || transition "${LANG}_settings_retry" "Language|اللغة" tap_top_right
   tap_any "$LANG_PICK" || { if [ "$LANG" = "ar" ]; then tap_frac 0.49 0.214; else tap_frac 0.23 0.214; fi; }
   sleep 3
   dump_ui
@@ -308,10 +324,6 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
     tap_any "$SUBMIT" || true
     sleep 2
     shot "${TAG}_22_rationale" "$WHY"
-    # A short swipe: a long one scrolls the category chip off the top of the
-    # scroll area and leaves it clipped in the frame.
-    adb shell input swipe 500 1500 500 1150 400; sleep 2
-    shot "${TAG}_23_rationale_scrolled"
     # Four real attempts, so progress is a reader partway through and not a
     # fresh install. Ten finishes the room, and a finished room can no longer
     # be entered, which is what stopped the next-gen and weakest-drill walks.
