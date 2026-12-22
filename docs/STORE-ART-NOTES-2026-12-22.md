@@ -115,3 +115,21 @@ a screen that does not match its caption.
    of the launcher were taken and named. It now force-stops, retries once, and
    stops the walk after three failures.
 7. `assert_fullscreen` could not fail (see above).
+
+## The assertion rule (three instances today, so it is a rule)
+
+An assertion must name a string **only the destination screen carries**, and it
+must be made **after leaving the screen it started from**. Both halves have now
+failed separately, in three places, and each time the frames looked plausible:
+
+1. nclexrn rationale: the step had no assertion, and the home screen was
+   captured under a rationale filename.
+2. nclexrn next-gen: the assertion was `Question 1 of`, which the quiz screen
+   carries as well, so it could pass on the wrong screen.
+3. asvabprep Arabic: the walk tapped العربية on settings and then asserted the
+   home card's text while the settings tree was still on screen, which reported
+   a missed waypoint and "language ar did not switch" on a switch that had
+   worked. Every ar frame after it was English labelled Arabic.
+
+A string present on two screens proves nothing, and a string asserted before
+the transition completes proves nothing either.
