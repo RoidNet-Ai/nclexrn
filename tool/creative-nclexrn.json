@@ -55,10 +55,10 @@
    "capture": "32_exam_result",
    "eyebrow": "NCLEX RN Rounds: 728 Qs",
    "head": [
-    "Feedback inside",
-    "the mock too"
+    "Exam conditions,",
+    "no hints"
    ],
-   "cap": "Every answer explained as you go"
+   "cap": "Timed, 25 questions, one sitting"
   },
   {
    "cap_file": "07_03_answer",
@@ -156,10 +156,10 @@
    "capture": "32_exam_result",
    "eyebrow": "جولات المرضى",
    "head": [
-    "شرح داخل",
-    "الاختبار أيضًا"
+    "ظروف الاختبار",
+    "بلا تلميحات"
    ],
-   "cap": "كل إجابة مشروحة أولاً بأول"
+   "cap": "بوقت محدد، 25 سؤالًا، جلسة واحدة"
   },
   {
    "cap_file": "07_03_answer",

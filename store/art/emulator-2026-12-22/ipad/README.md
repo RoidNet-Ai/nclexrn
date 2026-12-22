@@ -33,14 +33,17 @@ anywhere else, and no frame covers a name or a label.
   English 03 is correct (Question 1 of 22, "Next-Gen practice", select-all with
   partial credit, Submit).
 
-## Known copy/screen mismatch, inherited from the approved phone set
-- **06_09_exam_answer**: the caption reads "Feedback inside the mock too / Every
-  answer explained as you go", but the captured exam screen shows the question
-  unanswered (timer running, no feedback row). The exam shows feedback on
-  submission, and the walk's `32_exam_result` shot was taken before that. The
-  phone set pairs the same caption with the same screen, so this is a set-wide
-  copy question, not a tablet regression: either the caption changes to describe
-  the timed exam, or the pass needs a shot of the submitted-exam feedback.
+## Frame 06 copy
+The tablet capture of the exam is a question in progress (Question 1 of 25, clock
+running, no feedback row), so its copy now describes that: "Exam conditions, no
+hints" / "Timed, 25 questions, one sitting", Arabic "ظروف الاختبار بلا تلميحات" /
+"بوقت محدد، 25 سؤالًا، جلسة واحدة". The feedback claim lives on 02 and 07, whose
+screens show the marked answer with the rationale for every option.
+
+The phone set's en 06 does show feedback (answered exam question, "Why each
+answer?" visible), so its original caption stays. The phone set's ar 06 is an
+unanswered Next-Gen select-all question, so its caption was changed to the same
+accurate wording as the tablet frame. No other phone frame was touched.
 
 ## Files
 `<NN>_<walk step>.png`, same order as the phone set: quiz, rationale, next-gen
