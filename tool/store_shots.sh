@@ -274,8 +274,13 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
     # Four real attempts, so progress is a reader partway through and not a
     # fresh install. Ten finishes the room, and a finished room can no longer
     # be entered, which is what stopped the next-gen and weakest-drill walks.
-    for i in $(seq 1 4); do
-      tap_any "Next|التالي" || true; sleep 1
+    for i in $(seq 1 6); do
+      # The Next button sits below the rationale, outside the scroll viewport:
+      # tap_any cannot see it until the page is scrolled down. Without this
+      # swipe the loop re-answers the same question and nothing is recorded,
+      # which is what left progress at zero.
+      adb shell input swipe 500 1800 500 900 400; sleep 1
+      tap_any "Next|التالي" || true; sleep 2
       case $((i % 4)) in 0) AY=0.500 ;; 1) AY=0.573 ;; 2) AY=0.646 ;; 3) AY=0.719 ;; esac
       tap_frac 0.5 "$AY" || true; sleep 1
       tap_any "$SUBMIT" || true; sleep 1
@@ -295,9 +300,12 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
       case $((i % 4)) in 0) AY=0.500 ;; 1) AY=0.573 ;; 2) AY=0.646 ;; 3) AY=0.719 ;; esac
       tap_frac 0.5 "$AY" || true; sleep 1
       shot "${TAG}_31e_$i" || true
-      tap_any "Next|التالي" || true; sleep 1
+      # Same below-the-fold Next as in the room loop: scroll before tapping.
+      adb shell input swipe 500 1800 500 900 400; sleep 1
+      tap_any "Next|التالي" || true; sleep 2
     done
     shot "${TAG}_32_exam_result" || true
+    if grep -q -F -e "Your score" -e "نتيجتك" "$OUT/ui.xml" 2>/dev/null; then shot "${TAG}_33_exam_score" || true; fi
     adbq shell input keyevent KEYCODE_BACK; sleep 2
     go_home "$START_PRACTICE" || true
     tap_until "$REVIEW" "$REVIEW_T" || true
