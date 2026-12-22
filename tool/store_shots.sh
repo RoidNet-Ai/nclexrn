@@ -78,7 +78,16 @@ assert_fullscreen() {
     /Physical size/ { split($3,a,"x"); pw=a[1]; ph=a[2] }
     END { if (ow != "") print ow, oh; else print pw, ph }')
   dump_ui
-  root=$(grep -o '<node [^>]*>' "$OUT/ui.xml" | head -1 | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"')
+  # The display root node always matches the display, which is why this check
+  # passed on run 50963073024 while every tablet frame had the app in a window
+  # over the launcher, launcher icons and all. Check the app's own node and
+  # that no launcher package is in the tree at all.
+  if grep -q 'package="com.google.android.apps.nexuslauncher"' "$OUT/ui.xml"; then
+    echo "::error::the launcher is on screen behind the app: not fullscreen"
+    cp "$OUT/ui.xml" "$OUT/rejected/LAUNCHER_fullscreen.xml" 2>/dev/null
+    BAD=$((BAD+1)); return 1
+  fi
+  root=$(grep -o '<node [^>]*>' "$OUT/ui.xml" | grep -F "package=\"$PKG\"" | head -1 | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"')
   bx=$(printf '%s' "$root" | sed -E 's/.*\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\].*/\3/')
   by=$(printf '%s' "$root" | sed -E 's/.*\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\].*/\4/')
   if [ "${bx:-0}" = "$w" ] && [ "${by:-0}" = "$h" ]; then echo "fullscreen ok ${w}x${h}"; return 0; fi
