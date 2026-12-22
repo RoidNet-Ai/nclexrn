@@ -12,6 +12,16 @@ on:
         type: string
         required: true
         default: 'en,ar'
+      only:
+        description: 'Walk sections: all | quiz | nextgen'
+        type: string
+        required: false
+        default: 'all'
+      surface:
+        description: 'Which pass to run: both | phone | tablet'
+        type: string
+        required: false
+        default: 'both'
   push:
     branches:
       - 'store/**'
@@ -20,6 +30,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   phone:
+    if: ${{ github.event.inputs.surface == '' || github.event.inputs.surface == 'both' || github.event.inputs.surface == 'phone' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -44,6 +55,10 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Install ImageMagick for the flat-frame gate
+        # Without identify the flat-frame check reported sd=n/a for every frame
+        # and silently passed all of them: a gate that could not measure.
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick
       - name: Capture on emulator (phone)
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -54,7 +69,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
           script: |
-            SIZES="1290x2796:480" bash tool/store_shots.sh "${{ inputs.langs }}"
+            ONLY="${{ github.event.inputs.only }}" SIZES="1290x2796:480" bash tool/store_shots.sh "${{ github.event.inputs.langs }}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -62,6 +77,7 @@ jobs:
           path: store-shots/
           if-no-files-found: warn
   tablet:
+    if: ${{ github.event.inputs.surface == '' || github.event.inputs.surface == 'both' || github.event.inputs.surface == 'tablet' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -84,6 +100,8 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Install ImageMagick for the flat-frame gate
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick
       - name: Capture on emulator (tablet)
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -94,7 +112,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
           script: |
-            SIZES="2048x2732:320" bash tool/store_shots.sh "${{ inputs.langs }}"
+            ONLY="${{ github.event.inputs.only }}" SIZES="2048x2732:320" bash tool/store_shots.sh "${{ github.event.inputs.langs }}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
