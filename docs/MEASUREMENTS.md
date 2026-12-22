@@ -9,6 +9,18 @@ to know about nclexrn and what does not apply here.
 These are the only sizes this app's sets are shot at. A re-shoot that changes
 frames nobody meant to touch means the pass moved, not the app.
 
+Sizes checked against Apple's own specification on 2026-12-22
+(https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications/):
+
+- iPhone with Dynamic Island, large display: 1260x2736, **1290x2796**, 1320x2868.
+- iPhone with Dynamic Island, medium display: **1179x2556**, 1206x2622.
+- iPad 13" (and 12.9"): 2064x2752, **2048x2732**.
+
+All three sizes this app uses are on Apple's list. The fleet rules document's
+line "Apple is 1170x2900 everywhere" is not: 1170x2532 is the only 1170-wide
+iPhone size Apple accepts, and no 2900-tall size exists in any class. Any set
+rendered at 1170x2900 is at a size App Store Connect does not accept.
+
 | Set | Size | Source |
 | --- | --- | --- |
 | Apple iPhone (large) | 1290x2796 | issue #15 spec, capture run 50942920076 |
