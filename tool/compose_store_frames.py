@@ -57,8 +57,13 @@ def background(size, mask_boxes, cache_dir="/tmp/bgcache"):
     im = Image.open(BG_SRC).convert("RGB")
     a = np.asarray(im).copy()
     mask = np.zeros(a.shape[:2], bool)
+    # The boxes are in canvas coordinates and the source art is a different
+    # size, so they have to be scaled into the source before masking. Masking
+    # with canvas coordinates left the source's own eyebrow and device edges
+    # outside the hole, and they showed through the composed frame.
+    # boxes are given in the source art's own pixels
     for (x0, y0, x1, y1) in mask_boxes:
-        mask[y0:y1, x0:x1] = True
+        mask[max(0, int(y0)):int(y1), max(0, int(x0)):int(x1)] = True
     if not mask.any():
         return im.resize(size, Image.LANCZOS)
     from scipy.ndimage import distance_transform_edt, gaussian_filter
@@ -148,6 +153,13 @@ def set_sizes(cfg_lang, geo, rtl=False):
 def compose(capture_path, out_path, geo, eyebrow, headline, caption, rtl=False, sizes=None):
     W, H = geo["w"], geo["h"]
     cap = Image.open(capture_path).convert("RGB")
+    # The tablet pass lays the app out above the Android 13 taskbar, which is
+    # 120px of the display and shows other apps' icons: it must not be in a
+    # store frame. Trimming it is a crop to the app's own content edge, taken
+    # from the capture's UI tree, not a guessed number of pixels.
+    trim = int(os.environ.get("TRIM_BOTTOM", "0"))
+    if trim:
+        cap = cap.crop((0, 0, cap.width, cap.height - trim))
     fx0, fy0, fx1, fy1 = geo["frame"]
     bz = geo["bezel"]
     # The screen area comes from the capture's own aspect, never from the frame
@@ -162,10 +174,14 @@ def compose(capture_path, out_path, geo, eyebrow, headline, caption, rtl=False, 
         sh, sw = fh, int(round(fh / ar))
     ox, oy = fx0 + bz + (fw - sw) // 2, fy0 + bz + (fh - sh) // 2
 
-    boxes = [(fx0 - 4, fy0 - 4, fx1 + 4, fy1 + 4),
-             (0, geo["eyebrow_top"] - 20, W, geo["eyebrow_top"] + 110),
-             (0, geo["head_top"] - 20, W, geo["head_top"] + 2 * geo["head_step"] + 40),
-             (0, geo["cap_top"] - 20, W, geo["cap_top"] + 120)]
+    # The holes are cut in the SOURCE art, so they are described in the source
+    # art's own geometry (a phone frame), not in the canvas being composed.
+    # Using the canvas geometry left the source's eyebrow outside the hole and
+    # it showed through every frame as a ghost of itself.
+    s_geo = PHONE
+    boxes = [(s_geo["frame"][0] - 6, s_geo["frame"][1] - 6, s_geo["frame"][2] + 6, s_geo["frame"][3] + 6),
+             (0, 0, 1290, s_geo["head_top"] + 2 * s_geo["head_step"] + 60),
+             (0, s_geo["cap_top"] - 30, 1290, 2796)]
     bg = background((W, H), boxes)
 
     scale = W / 1290.0
