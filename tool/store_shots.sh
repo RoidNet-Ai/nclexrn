@@ -262,22 +262,24 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
     tap_until "$START_PRACTICE" "$Q1" || true
     sleep 2
     shot "${TAG}_20_quiz" "$Q1"
-    # Answer ten questions in this room first, so the progress screen shows a
-    # reader partway through instead of a fresh install at 0%.
-    for i in $(seq 1 10); do
-      case $((i % 4)) in 0) AY=0.500 ;; 1) AY=0.573 ;; 2) AY=0.646 ;; 3) AY=0.719 ;; esac
-      tap_frac 0.5 "$AY" || true; sleep 1
-      tap_any "$SUBMIT" || true; sleep 1
-      tap_any "Next|التالي" || true; sleep 1
-    done
-    go_home "$START_PRACTICE" || true
     tap_frac 0.5 0.55
     shot "${TAG}_21_quiz_selected" "$Q1"
     tap_any "$SUBMIT" || true
     sleep 2
     shot "${TAG}_22_rationale" "$WHY"
-    adb shell input swipe 500 1600 500 700 400; sleep 2
+    # A short swipe: a long one scrolls the category chip off the top of the
+    # scroll area and leaves it clipped in the frame.
+    adb shell input swipe 500 1500 500 1150 400; sleep 2
     shot "${TAG}_23_rationale_scrolled"
+    # Four real attempts, so progress is a reader partway through and not a
+    # fresh install. Ten finishes the room, and a finished room can no longer
+    # be entered, which is what stopped the next-gen and weakest-drill walks.
+    for i in $(seq 1 4); do
+      tap_any "Next|التالي" || true; sleep 1
+      case $((i % 4)) in 0) AY=0.500 ;; 1) AY=0.573 ;; 2) AY=0.646 ;; 3) AY=0.719 ;; esac
+      tap_frac 0.5 "$AY" || true; sleep 1
+      tap_any "$SUBMIT" || true; sleep 1
+    done
     go_home "$START_PRACTICE" || true
     tap_until "$EXAM" "$EXAM_FACT" || true
     shot "${TAG}_30_exam" "$EXAM_FACT"
