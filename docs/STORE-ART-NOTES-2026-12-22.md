@@ -178,3 +178,20 @@ The app's own node reports `[0,0][2048,2612]` on a 2048x2732 display. The missin
 app window and cannot be removed by a launch mode or an immersive flag. The
 compositor trims exactly those 120px (`TRIM_BOTTOM=120`) and keeps the app's own
 navigation bar and its labels.
+
+## checks/card_fill.py does not apply to these frames
+roidnet-workflows `checks/card_fill.py` (569c925) measures paper-only columns at a
+card's inner edge and the card width against `screen_w * phone_scale`. It reads
+`<repo>/store/screenshots/tools` and imports `canvas2` and `set_config` for the
+card palette, so on nclexrn it exits with "no store/screenshots/tools" before it
+looks at a frame: this repo composes with `tool/compose_store_frames.py`, which
+draws a bezel and resizes the capture into the screen rect. Neither failure mode
+exists in a bezel set. Its refusal is not a frame failure.
+
+The equivalent guard for a bezel set is the aspect check: the capture is resized
+to the screen rect, so a wrong aspect shows up as a squeezed image, which is how
+the earlier 0.4607 vs 0.4613 squeeze was found (mean absolute difference against
+the approved art 4.80 to 4.45 after the fix). The edge test has an analogue too
+and it was measured on all 19 frames: inside the screen rect, the 40 columns at
+each inner edge are 0.7% bezel colour (the rounded corner arc) and 99.3% capture
+content.
