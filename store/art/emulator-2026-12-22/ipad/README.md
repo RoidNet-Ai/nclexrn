@@ -6,8 +6,9 @@ tests, no hand-built screens). Phone set lives next to this in
 
 ## Sources
 - Captures: Actions run 50963073024, job "tablet" (en + ar), artifact 17510513003,
-  plus run 51056650591 (en, `only=nextgen`, tablet), artifact 17548860167 for
-  `13_nextgen`, which the first tablet pass did not reach.
+  plus run 51056650591 (en, `only=nextgen`, tablet) and run 51085014912 (ar,
+  `only=nextgen`, tablet) for `13_nextgen`, which the first tablet pass did not
+  reach in either language.
 - Compositor: `tool/compose_store_frames.py` with `tool/creative-nclexrn.json`.
 - Command per language:
   `BG_SRC=store/art/emulator-2026-12-22/apple/<lang>_01_02_quiz.png \
@@ -22,16 +23,15 @@ frame here is composed with `TRIM_BOTTOM=120`, which cuts the strip and keeps th
 app's own bottom navigation bar and its labels intact. No frame is cropped
 anywhere else, and no frame covers a name or a label.
 
-## Dropped screen
-- **ar / 03_05_nextgen is not in this set.** The Arabic walk never reached the
-  Next-Gen practice screen: `tool/store_shots.sh` locates the entry by the
-  English label `Next-Gen case studies` (line ~290), so in the Arabic UI the tap
-  landed on a plain question card and the shot is a normal single-answer
-  question. Publishing it under the "new question style" caption would be a
-  caption that the screen does not support. The Arabic set therefore ships 9
-  frames until the walk is given the Arabic label and the pass is re-shot.
-  English 03 is correct (Question 1 of 22, "Next-Gen practice", select-all with
-  partial credit, Submit).
+## The Arabic Next-Gen frame
+The Arabic walk now reaches the Next-Gen screen. The wait used to look for the
+round counter, which the plain quiz screen also carries, so the pass stopped on
+an ordinary question card; it now waits for the `nextGen` chip, which only that
+screen has. Run 51085014912 (ar, only=nextgen, tablet) captured it: chip
+"تدريب الجيل الجديد", "اختر كل ما ينطبق", the partial-credit line and "إرسال".
+The Arabic Next-Gen round carries 10 questions where the English one carries 22,
+so the counter reads "السؤال 1 من 10"; the chip and the select-all controls are
+what identify the screen.
 
 ## Frame 06 copy
 The tablet capture of the exam is a question in progress (Question 1 of 25, clock
