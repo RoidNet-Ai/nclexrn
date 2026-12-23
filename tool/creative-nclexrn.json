@@ -55,10 +55,10 @@
    "capture": "32_exam_result",
    "eyebrow": "NCLEX RN Rounds: 728 Qs",
    "head": [
-    "Exam conditions,",
-    "no hints"
+    "A score when",
+    "the clock stops"
    ],
-   "cap": "Timed, 25 questions, one sitting"
+   "cap": "Your result at the end of the timed set"
   },
   {
    "cap_file": "07_03_answer",
@@ -156,10 +156,10 @@
    "capture": "32_exam_result",
    "eyebrow": "جولات المرضى",
    "head": [
-    "ظروف الاختبار",
-    "بلا تلميحات"
+    "نتيجتك عند",
+    "انتهاء الوقت"
    ],
-   "cap": "بوقت محدد، 25 سؤالًا، جلسة واحدة"
+   "cap": "نتيجتك في نهاية الجلسة المحددة بوقت"
   },
   {
    "cap_file": "07_03_answer",

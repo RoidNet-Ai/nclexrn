@@ -25,6 +25,16 @@ on:
   push:
     branches:
       - 'store/**'
+    # Name what can change a capture, rather than letting any commit on a
+    # store branch start a 120-minute emulator run. Never pair paths with
+    # paths-ignore on one event: GitHub rejects that and the workflow stops
+    # running altogether.
+    paths:
+      - 'lib/**'
+      - 'android/app/src/main/**'
+      - 'tool/store_shots.sh'
+      - 'tool/creative-nclexrn.json'
+      - '.github/workflows/store_shots.yml'
 concurrency:
   group: store-shots
   cancel-in-progress: false

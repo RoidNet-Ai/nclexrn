@@ -134,15 +134,38 @@ ensure_app() {
   done
   return 1
 }
+# shot <name> [required marker, "a|b" for either] [forbidden marker]
+# The forbidden marker is what tells two states of one screen apart. A gate that
+# only asks for something both states carry cannot see the difference, which is
+# how the Arabic "selected answer" frame came out identical to the "rationale"
+# frame: both show the question, only one shows the rationale.
 shot() {
-  local name="$1" need="${2:-}" sd
+  local name="$1" need="${2:-}" absent="${3:-}" sd m ok
   ensure_app || { echo "::error::$name: app not foreground"; BAD=$((BAD+1)); }
   dump_ui
-  if [ -n "$need" ] && ! grep -q -F -- "$need" "$OUT/ui.xml"; then
-    echo "::error::$name: screen does not contain '$need'"
-    cp "$OUT/ui.xml" "$OUT/rejected/FAIL_$name.xml" 2>/dev/null
-    timeout 90 adb exec-out screencap -p > "$OUT/rejected/$name.png" 2>/dev/null
-    BAD=$((BAD+1)); return 1
+  if [ -n "$need" ]; then
+    ok=0
+    while IFS= read -r m; do
+      [ -z "$m" ] && continue
+      if grep -q -F -- "$m" "$OUT/ui.xml"; then ok=1; break; fi
+    done < <(printf '%s\n' "$need" | tr '|' '\n')
+    if [ "$ok" != 1 ]; then
+      echo "::error::$name: screen does not contain '$need'"
+      cp "$OUT/ui.xml" "$OUT/rejected/FAIL_$name.xml" 2>/dev/null
+      timeout 90 adb exec-out screencap -p > "$OUT/rejected/$name.png" 2>/dev/null
+      BAD=$((BAD+1)); return 1
+    fi
+  fi
+  if [ -n "$absent" ]; then
+    while IFS= read -r m; do
+      [ -z "$m" ] && continue
+      if grep -q -F -- "$m" "$OUT/ui.xml"; then
+        echo "::error::$name: screen already shows '$m', so this is not the state the slot promises"
+        cp "$OUT/ui.xml" "$OUT/rejected/WRONGSTATE_$name.xml" 2>/dev/null
+        timeout 90 adb exec-out screencap -p > "$OUT/rejected/$name.png" 2>/dev/null
+        BAD=$((BAD+1)); return 1
+      fi
+    done < <(printf '%s\n' "$absent" | tr '|' '\n')
   fi
   local bad
   for bad in "free" "Free" "مجاني" "gratis" "Gratis" "price" "Price" "سعر" "Test Ad" "No ad manager" "لا يوجد مدير" "Developed by RoidNet"; do
@@ -206,6 +229,37 @@ tap_until() {
     i=$((i + 1)); echo "retry $i for '$expect'"
   done
   echo "MISSED: never reached '$expect' (via: $cands)"; MISS=$((MISS + 1)); return 1
+}
+screen_size() {
+  timeout 60 adb shell wm size | tr -d '\r' | awk '
+    /Override size/ { split($3,b,"x"); ow=b[1]; oh=b[2] }
+    /Physical size/ { split($3,a,"x"); pw=a[1]; ph=a[2] }
+    END { if (ow != "") print ow, oh; else print pw, ph }'
+}
+# Tap the first answer row by its own bounds in the dump, not by a fraction of
+# the screen. A fraction is a guess about layout, and the layout mirrors in
+# Arabic: 0.5,0.55 landed on the submit button there and marked the answer before
+# the "selected" frame was taken. An answer row is a clickable node that is most
+# of the width, is shorter than a quarter of the height, and sits inside the
+# content area. The submit and next controls are excluded by their own labels.
+tap_first_answer() {
+  local w h xy
+  read -r w h < <(screen_size)
+  dump_ui
+  xy=$(grep -o '<node [^>]*>' "$OUT/ui.xml" \
+    | grep 'clickable="true"' \
+    | grep -v -F -e 'Next' -e 'التالي' -e 'Check' -e 'Submit' -e 'Show answer' -e 'تحقق' -e 'أرسل' -e 'أظهر الإجابة' -e 'Start' -e 'ابدأ' \
+    | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' \
+    | sed -E 's/bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]"/\1 \2 \3 \4/' \
+    | awk -v w="$w" -v h="$h" '{
+        ww=$3-$1; hh=$4-$2;
+        if (ww > w*0.55 && hh > 0 && hh < h*0.25 && $2 > h*0.12 && $4 < h*0.94)
+          printf "%d %d %d\n", $2, int(($1+$3)/2), int(($2+$4)/2)
+      }' \
+    | sort -n | head -1 | awk '{print $2, $3}')
+  if [ -z "$xy" ]; then echo "MISS: no answer row in the dump"; return 1; fi
+  echo "answer row at ${xy}"
+  tap_point "${xy%% *}" "${xy##* }" "answer-row"
 }
 tap_frac() {
   local w h x y sx sy
@@ -301,13 +355,13 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
     START_PRACTICE="ابدأ التدريب"; Q1="السؤال 1 من"; EXAM="اختبار تجريبي"; EXAM_FACT="اختبار تكيفي"
     REVIEW="الأخطاء"; REVIEW_T="مراجعة الأخطاء"; PROGRESS="التقدم"; READY="جاهزيتك"; LANG_PICK="العربية"
     SUBMIT="تحقق|أرسل|أظهر الإجابة"; WHY="لماذا كل إجابة"; FLAG_MARK="السؤال 1 من"; FLAG_TITLE="الأسئلة المعلّمة"
-    CASE_STUDY="دراسات حالة الجيل الجديد"; WEAK_DRILL="درّب أضعف موضوع عندي"; SETTINGS_HDR="اللغة"; EXAM_TOTAL="من 25"
+    CASE_STUDY="دراسات حالة الجيل الجديد"; WEAK_DRILL="درّب أضعف موضوع عندي"; SETTINGS_HDR="اللغة"; EXAM_TOTAL="من 25"; EXAM_SCORE="نتيجتك"
     NG_MARK="تدريب الجيل الجديد"
   else
     START_PRACTICE="Start practice"; Q1="Question 1 of"; EXAM="Mock exam"; EXAM_FACT="computer adaptive"
     REVIEW="Mistakes"; REVIEW_T="Mistakes review"; PROGRESS="Progress"; READY="Your readiness"; LANG_PICK="English"
     SUBMIT="Check|Submit|Show answer"; WHY="Why each answer"; FLAG_MARK="Question 1 of"; FLAG_TITLE="Flagged questions"
-    CASE_STUDY="Next-Gen case studies"; WEAK_DRILL="Train my weakest topic"; SETTINGS_HDR="Language"; EXAM_TOTAL="of 25"
+    CASE_STUDY="Next-Gen case studies"; WEAK_DRILL="Train my weakest topic"; SETTINGS_HDR="Language"; EXAM_TOTAL="of 25"; EXAM_SCORE="Your score"
     NG_MARK="Next-Gen practice"
   fi
   adbq shell pm clear "$PKG" >/dev/null 2>&1
@@ -343,8 +397,11 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
     tap_until "$START_PRACTICE" "$Q1" || true
     sleep 2
     shot "${TAG}_20_quiz" "$Q1"
-    tap_frac 0.5 0.55
-    shot "${TAG}_21_quiz_selected" "$Q1"
+    tap_first_answer || tap_frac 0.5 0.55
+    sleep 1
+    # Must have the question and must not yet have the rationale: the two states
+    # of one screen, told apart by the one line only the marked state carries.
+    shot "${TAG}_21_quiz_selected" "$Q1" "$WHY"
     tap_any "$SUBMIT" || true
     sleep 2
     shot "${TAG}_22_rationale" "$WHY"
@@ -381,8 +438,14 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
       adb shell input swipe 500 1800 500 900 400; sleep 1
       tap_any "Next|التالي" || true; sleep 2
     done
-    shot "${TAG}_32_exam_result" || true
-    if grep -q -F -e "Your score" -e "نتيجتك" "$OUT/ui.xml" 2>/dev/null; then shot "${TAG}_33_exam_score" || true; fi
+    # This slot used to be shot with no marker and a `|| true` behind it, so it
+    # photographed the running exam and the set carried the same screen twice
+    # with a different clock. Now it has to be the score screen or the slot is
+    # named missing, once, in the run log.
+    if ! shot "${TAG}_32_exam_result" "$EXAM_SCORE"; then
+      echo "::warning::${TAG}_32_exam_result: score screen not reached, this language's set is one slot short"
+      MISS=$((MISS+1))
+    fi
     adbq shell input keyevent KEYCODE_BACK; sleep 2
     go_home "$START_PRACTICE" || true
     tap_until "$REVIEW" "$REVIEW_T" || true
