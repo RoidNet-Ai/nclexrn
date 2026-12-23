@@ -309,7 +309,7 @@
     "format": "feature",
     "width": 1024,
     "height": 500,
-    "alt": "728 practice questions. 252 free across the patient rooms"
+    "alt": "728 practice questions across the patient rooms"
   },
   {
     "path": "store/art/current/promotional/en/header.png",
@@ -317,7 +317,7 @@
     "format": "header",
     "width": 3840,
     "height": 1646,
-    "alt": "728 practice questions. 252 free across the patient rooms"
+    "alt": "728 practice questions across the patient rooms"
   },
   {
     "path": "store/art/current/promotional/en/search.png",
@@ -325,7 +325,7 @@
     "format": "search",
     "width": 3840,
     "height": 2560,
-    "alt": "728 practice questions. 252 free across the patient rooms"
+    "alt": "728 practice questions across the patient rooms"
   },
   {
     "path": "store/art/current/phone/ar/01_rounds.png",
@@ -637,7 +637,7 @@
     "format": "feature",
     "width": 1024,
     "height": 500,
-    "alt": "728 سؤالًا للتدريب. 252 سؤالًا مجانيًا عبر غرف المرضى"
+    "alt": "728 سؤالًا للتدريب عبر غرف المرضى"
   },
   {
     "path": "store/art/current/promotional/ar/header.png",
@@ -645,7 +645,7 @@
     "format": "header",
     "width": 3840,
     "height": 1646,
-    "alt": "728 سؤالًا للتدريب. 252 سؤالًا مجانيًا عبر غرف المرضى"
+    "alt": "728 سؤالًا للتدريب عبر غرف المرضى"
   },
   {
     "path": "store/art/current/promotional/ar/search.png",
@@ -653,6 +653,6 @@
     "format": "search",
     "width": 3840,
     "height": 2560,
-    "alt": "728 سؤالًا للتدريب. 252 سؤالًا مجانيًا عبر غرف المرضى"
+    "alt": "728 سؤالًا للتدريب عبر غرف المرضى"
   }
 ]

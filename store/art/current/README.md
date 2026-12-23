@@ -14,7 +14,7 @@
 
 `manifest.json` lists every image with its locale, dimensions and localized alt text. Use this folder, not legacy frames. The two promotional graphics are separate from the Apple screenshot sets.
 
-The English and Arabic question banks and interface are localized. The app shows 728 practice questions and 252 free. Covers clinical rounds, an explanation per answer option, Next-Gen selection, seeded progress, weak-topic practice and flagged questions. The branded Settings screen was replaced with the real flagged-question flow.
+The English and Arabic question banks and interface are localized. The app shows 728 practice questions. Covers clinical rounds, an explanation per answer option, Next-Gen selection, seeded progress, weak-topic practice and flagged questions. The branded Settings screen was replaced with the real flagged-question flow.
 
 The screen pixels are rendered from the current Flutter app widgets and original question data, at distinct phone and iPad logical sizes. The capture test uses a local demonstration learner for progress screens, not a live account. The only outside artwork is the frame, backdrop and title. No prices or personal data are seeded into the captures. No store upload or submission was done.
 
