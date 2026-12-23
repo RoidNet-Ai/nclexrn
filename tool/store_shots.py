@@ -24,31 +24,16 @@ def font(size, bold=True):
             return ImageFont.truetype(p, size)
     return ImageFont.load_default()
 
-def draw_headline(d, cx, cy, text, fnt, fill, spacing):
-    """Draw a headline one line at a time, each line in its own direction.
-
-    A headline that mixes Arabic and English used to take one direction for the
-    whole block, decided by whether any Arabic was present, so an English line
-    under an Arabic one was laid out right to left and its trailing punctuation
-    landed at the start of the line. Direction belongs to the line, not to the
-    headline.
-    """
-    lines = text.split("\n")
-    lh = int(fnt.size * 1.2) + spacing
-    top = cy - (len(lines) - 1) * lh / 2
-    for i, line in enumerate(lines):
-        rtl = any("\u0600" <= c <= "\u06ff" for c in line)
-        d.text((cx, top + i * lh), line, font=fnt, fill=fill, anchor="mm",
-               direction="rtl" if rtl else None,
-               language="ar" if rtl else None)
-
-
 def compose(cap, headline, path, w=1290, h=2796):
     img = Image.new("RGB", (w, h), (7, 94, 99))
     d = ImageDraw.Draw(img)
     for (cx, cy, r) in [(w-100, 200, 420), (80, h-300, 480)]:
         d.ellipse([cx-r, cy-r, cx+r, cy+r], fill=(255, 122, 102))
-    draw_headline(d, w//2, 260, headline, font(104), "white", 18)
+    rtl = any("\u0600" <= c <= "\u06ff" for c in headline)
+    d.multiline_text((w//2, 260), headline, font=font(104),
+                     fill="white", anchor="mm", align="center", spacing=18,
+                     direction="rtl" if rtl else None,
+                     language="ar" if rtl else None)
     shot = Image.open(cap).convert("RGB")
     sw = int(w * 0.78); sh = int(shot.height * sw / shot.width)
     shot = shot.resize((sw, sh), Image.LANCZOS)
@@ -76,6 +61,10 @@ if os.path.exists(home):
                        ("ar", "NCLEX RN Prep 2027\n728 سؤالًا، 252 مجانيًا")]:
         img = Image.new("RGB", (1024, 500), (7, 94, 99))
         d = ImageDraw.Draw(img)
-        draw_headline(d, 512, 250, text, font(64), "white", 14)
+        rtl = any("\u0600" <= c <= "\u06ff" for c in text)
+        d.multiline_text((512, 250), text, font=font(64), fill="white",
+                         anchor="mm", align="center", spacing=14,
+                         direction="rtl" if rtl else None,
+                         language="ar" if rtl else None)
         img.save(f"{OUT}/feature-{lang}.png")
         print(f"{OUT}/feature-{lang}.png")
