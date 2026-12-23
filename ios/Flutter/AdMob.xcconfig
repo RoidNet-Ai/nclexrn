@@ -1,3 +1,0 @@
-// AdMob iOS application id: this app's real record on account
-// pub-1953373847953177. Keep in sync with lib/core/ads/ad_config.dart.
-ADMOB_APP_ID = ca-app-pub-1953373847953177~7497159017
