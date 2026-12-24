@@ -8,7 +8,7 @@ class AppConfig {
   static const String packageName = 'com.roidnet.nclexrn';
   static const String packageSuffix = 'nclexrn';
   static const String appNameEn = 'NCLEX-RN Prep';
-  static const String appNameAr = 'NCLEX-RN Prep';
+  static const String appNameAr = 'تحضير NCLEX-RN';
   static const String storeTitle = 'NCLEX RN Rounds: 728 Qs';
   static const String developerName = 'RoidNet';
   static const bool isReligiousApp = false;
