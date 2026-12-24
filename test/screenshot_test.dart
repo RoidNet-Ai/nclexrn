@@ -117,8 +117,9 @@ void main() {
   });
 
   for (final lang in AppLocalizations.supportedLocales.map((l) => l.languageCode)) {
+    // The body used to start `if (!enabled) return;`, which reports as a pass
+    // with no frame compared. A skip is the same decision, reported.
     testWidgets('screenshots $lang', (tester) async {
-      if (!enabled) return;
       tester.view.physicalSize = const Size(1170, 2532);
       tester.view.devicePixelRatio = 3.0;
       addTearDown(tester.view.reset);
@@ -144,6 +145,6 @@ void main() {
       await tester.pumpAndSettle();
       await expectLater(find.byType(MaterialApp),
           matchesGoldenFile('screenshots/$lang/10-rationale.png'));
-    });
+    }, skip: !enabled);
   }
 }
