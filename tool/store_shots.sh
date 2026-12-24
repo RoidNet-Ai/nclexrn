@@ -46,6 +46,18 @@ MISS=0
 
 # Signature of what is on screen, ignoring the status-bar clock, so a tap can
 # be checked for having changed anything at all.
+# A label match has to be inside an attribute VALUE. grep -F over the raw dump
+# matches attribute names as well - every node carries checkable="false" and
+# clickable="false" - so a search for "Check" or "click" matches the root node
+# and every test built on it is true on every screen. That cost four runs in the
+# pmpprep harness before the screen it kept showed the truth.
+label_nodes() {
+  grep -o '<node [^>]*>' "$OUT/ui.xml" 2>/dev/null \
+    | grep -E "(text|content-desc)=\"[^\"]*$(printf '%s' "$1" | sed 's/[][\.*^$(){}?+|/]/\\&/g')"
+}
+label_has() {
+  [ -n "$(label_nodes "$1")" ]
+}
 ui_sig() {
   grep -o '<node [^>]*>' "$OUT/ui.xml" 2>/dev/null \
     | grep -o 'content-desc="[^"]*"' | grep -v 'content-desc=""' | md5sum | cut -d' ' -f1
@@ -58,7 +70,7 @@ check_screen() {
   dump_ui
   while IFS= read -r m; do
     [ -z "$m" ] && continue
-    if grep -q -F -- "$m" "$OUT/ui.xml"; then echo "ok at $name"; return 0; fi
+    if label_has "$m"; then echo "ok at $name"; return 0; fi
   done < <(printf '%s\n' "$marker" | tr '|' '\n')
   echo "MISSED waypoint $name (wanted '$marker'); screen says: $(grep -o 'content-desc="[^"]*"' "$OUT/ui.xml" | grep -v 'content-desc=""' | head -6 | tr '\n' ' ')"; MISS=$((MISS+1)); return 1; cp "$OUT/ui.xml" "$OUT/rejected/NOTAT_$name.xml" 2>/dev/null; BAD=$((BAD+1)); return 1
 }
@@ -88,7 +100,7 @@ go_home() {
   local marker="$1" i=0
   while [ "$i" -lt 4 ]; do
     dump_ui
-    if grep -q -F -- "$marker" "$OUT/ui.xml"; then return 0; fi
+    if label_has "$marker"; then return 0; fi
     timeout 60 adb shell input keyevent KEYCODE_BACK; sleep 2
     ensure_app || true
     i=$((i + 1))
@@ -147,7 +159,7 @@ shot() {
     ok=0
     while IFS= read -r m; do
       [ -z "$m" ] && continue
-      if grep -q -F -- "$m" "$OUT/ui.xml"; then ok=1; break; fi
+      if label_has "$m"; then ok=1; break; fi
     done < <(printf '%s\n' "$need" | tr '|' '\n')
     if [ "$ok" != 1 ]; then
       echo "::error::$name: screen does not contain '$need'"
@@ -159,7 +171,7 @@ shot() {
   if [ -n "$absent" ]; then
     while IFS= read -r m; do
       [ -z "$m" ] && continue
-      if grep -q -F -- "$m" "$OUT/ui.xml"; then
+      if label_has "$m"; then
         echo "::error::$name: screen already shows '$m', so this is not the state the slot promises"
         cp "$OUT/ui.xml" "$OUT/rejected/WRONGSTATE_$name.xml" 2>/dev/null
         timeout 90 adb exec-out screencap -p > "$OUT/rejected/$name.png" 2>/dev/null
@@ -169,7 +181,7 @@ shot() {
   fi
   local bad
   for bad in "free" "Free" "مجاني" "gratis" "Gratis" "price" "Price" "سعر" "Test Ad" "No ad manager" "لا يوجد مدير" "Developed by RoidNet"; do
-    if grep -q -F -- "$bad" "$OUT/ui.xml"; then
+    if label_has "$bad"; then
       echo "::error::$name: screen text contains banned '$bad'"
       cp "$OUT/ui.xml" "$OUT/rejected/BANNED_$name.xml" 2>/dev/null
       BAD=$((BAD+1)); return 1
@@ -187,14 +199,14 @@ open_settings() {
   local x y
   tap_any "Settings|الإعدادات" >/dev/null 2>&1 || true
   sleep 2; dump_ui
-  if grep -q -F "Language" "$OUT/ui.xml" || grep -q -F "اللغة" "$OUT/ui.xml"; then
+  if label_has "Language" || label_has "اللغة"; then
     echo "settings open (label)"; return 0
   fi
   for y in 110 150 190; do
     for x in 1120 1170 1220 1265; do
       tap_point "$x" "$y" "gear sweep"
       sleep 2; dump_ui
-      if grep -q -F "Language" "$OUT/ui.xml" || grep -q -F "اللغة" "$OUT/ui.xml"; then
+      if label_has "Language" || label_has "اللغة"; then
         echo "settings open at $x,$y"; return 0
       fi
       ensure_app >/dev/null 2>&1 || restart_app
@@ -209,7 +221,7 @@ tap_any() {
     [ -z "$needle" ] && continue
     # uiautomator writes the hierarchy as one line: split nodes first, or
     # every match returns the root node's bounds and taps screen centre.
-    xy=$(grep -o '<node [^>]*>' "$OUT/ui.xml" | grep -i -F -- "$needle" | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1 | sed -E 's/bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]"/\1 \2 \3 \4/' | awk '{printf "%d %d", int(($1+$3)/2), int(($2+$4)/2)}')
+    xy=$(label_nodes "$needle" | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1 | sed -E 's/bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]"/\1 \2 \3 \4/' | awk '{printf "%d %d", int(($1+$3)/2), int(($2+$4)/2)}')
     if [ -n "$xy" ]; then
       echo "tap '$needle' -> $xy"
       tap_point "${xy%% *}" "${xy##* }" "$needle" && return 0
@@ -225,7 +237,7 @@ tap_until() {
     tap_any "$cands" || true
     sleep 2
     dump_ui
-    if grep -q -F -- "$expect" "$OUT/ui.xml"; then echo "reached '$expect'"; return 0; fi
+    if label_has "$expect"; then echo "reached '$expect'"; return 0; fi
     i=$((i + 1)); echo "retry $i for '$expect'"
   done
   echo "MISSED: never reached '$expect' (via: $cands)"; MISS=$((MISS + 1)); return 1
@@ -381,7 +393,7 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
   tap_any "$LANG_PICK" || { if [ "$LANG" = "ar" ]; then tap_frac 0.49 0.214; else tap_frac 0.23 0.214; fi; }
   sleep 3
   dump_ui
-  if grep -q -F -- "$SETTINGS_HDR" "$OUT/ui.xml"; then echo "language ok: $LANG"; else echo "MISSED: settings not in $LANG"; MISS=$((MISS+1)); fi
+  if label_has "$SETTINGS_HDR"; then echo "language ok: $LANG"; else echo "MISSED: settings not in $LANG"; MISS=$((MISS+1)); fi
   ensure_app || true
   adbq shell input keyevent KEYCODE_BACK; sleep 2
   ensure_app || true
