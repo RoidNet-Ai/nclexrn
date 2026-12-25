@@ -93,6 +93,19 @@ assert_fullscreen() {
   BAD=$((BAD+1)); return 1
 }
 
+# A frame is only usable if its last line of content ends above the navigation
+# bar. A rationale that runs under the bar leaves a severed sentence at the
+# bottom of the frame, which is the same defect as a cut card: it looks
+# finished in the file and broken beside the app. The band checked here sits
+# just above the bar; uniform background there means the content ended.
+bottom_is_clear() {
+  local f="$1" sd
+  [ -f "$f" ] || return 1
+  sd=$(convert "$f" -gravity south -crop 100%x60+0-40 +repage -colorspace Gray \
+        -format "%[fx:standard_deviation]" info: 2>/dev/null)
+  awk -v s="${sd:-1}" 'BEGIN{exit !(s < 0.02)}'
+}
+
 # Return to the home screen: BACK until the home marker is on screen. One BACK
 # is not enough when the quiz is two routes deep, and a missed return makes
 # every later tab tap miss silently.
@@ -454,9 +467,18 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
     # photographed the running exam and the set carried the same screen twice
     # with a different clock. Now it has to be the score screen or the slot is
     # named missing, once, in the run log.
+    # Answering the last question leaves the exam running; the score screen is
+    # behind a submit. Do not assume the loop ended on it - submit, then gate the
+    # shot on the score marker, and say so plainly if it still is not there.
+    tap_any "Finish|إنهاء|Submit|إرسال|Done|تم|Show results|عرض النتائج" || true
+    sleep 4
     if ! shot "${TAG}_32_exam_result" "$EXAM_SCORE"; then
-      echo "::warning::${TAG}_32_exam_result: score screen not reached, this language's set is one slot short"
-      MISS=$((MISS+1))
+      tap_any "Finish|إنهاء|Submit|إرسال|Done|تم|Show results|عرض النتائج" || true
+      sleep 6
+      if ! shot "${TAG}_32_exam_result" "$EXAM_SCORE"; then
+        echo "::warning::${TAG}_32_exam_result: score screen not reached after submitting, this language's set is one slot short"
+        MISS=$((MISS+1))
+      fi
     fi
     adbq shell input keyevent KEYCODE_BACK; sleep 2
     go_home "$START_PRACTICE" || true
@@ -481,6 +503,13 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
       tap_frac 0.5 "$AY" || true; sleep 1
       tap_any "Check|Submit|Show answer|تحقق|أرسل|أظهر الإجابة" || true; sleep 1
       shot "${TAG}_13n_$i" || true
+      # Keep the first answered question whose rationale ends above the bar and
+      # stop there: a condition on the picture, not on the index.
+      if bottom_is_clear "$OUT/${TAG}_13n_$i.png"; then
+        cp "$OUT/${TAG}_13n_$i.png" "$OUT/${TAG}_13n_clean.png"
+        echo "next-gen rationale fits above the bar at step $i"
+        break
+      fi
       tap_any "Next|التالي" || true; sleep 1
     done
     go_home "$START_PRACTICE" || true
