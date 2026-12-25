@@ -16,6 +16,11 @@
 #      the screen changed, and try the other space if it did not.
 #   5. With network and no AdMob ids the SDK serves TEST AD creatives, which
 #      render inside the app. Airplane mode before the walk.
+#   6. A TAP BY FRACTION CANNOT FAIL. tap_frac sends coordinates and reports
+#      success because it sent them, whether or not anything was under
+#      them. The exam loop answered by fraction for two runs and landed 0
+#      of 90 on three surfaces and 1 of 90 on the fourth, while the log
+#      said nothing was wrong. Tap a node or do not call it a tap.
 # Plus: assert on a string unique to the destination screen, never on the
 # label of the thing being tapped, because that label is on screen either way.
 # Store screenshot capture from the real release APK on a real emulator.
@@ -42,6 +47,9 @@ LANGS="${1:-en,ar}"
 SIZES="${SIZES:-1290x2796:480}"
 BAD=0
 MISS=0
+SENT=0
+LANDED=0
+ADV=0
 
 
 # Signature of what is on screen, ignoring the status-bar clock, so a tap can
@@ -126,6 +134,7 @@ go_home() {
 # override point first and, if nothing on screen changed, try the converted
 # one. Whichever works is recorded in tap-space.log.
 tap_point() {
+  SENT=$((SENT+1))
   local ox="$1" oy="$2" label="${3:-point}" sx sy px py before after
   read -r sx sy < <(phys_scale)
   px=$(awk -v x="$ox" -v s="$sx" 'BEGIN{printf "%d", x*s}')
@@ -227,6 +236,25 @@ open_settings() {
   done
   echo "MISSED: settings never opened"; return 1
 }
+# Tap an answer option by its own label, not by a fraction of the screen.
+# The options carry "1&#10;text" .. "4&#10;text" in content-desc, so the node is
+# findable; the fraction taps the loop used before missed on both surfaces
+# (0 answers landed in 90 attempts on the phone, 0 of 90 on the tablet) because
+# the option rows sit at different heights on different questions and surfaces.
+tap_option() {
+  local b xy n
+  dump_ui
+  for n in 1 2 3 4; do
+    b=$(grep -o "content-desc=\"${n}&#10;[^\"]*\"[^>]*bounds=\"\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]\"" "$OUT/ui.xml" | head -1 | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"')
+    [ -z "$b" ] && continue
+    xy=$(printf '%s' "$b" | sed -E 's/bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]"/\1 \2 \3 \4/' | awk '{printf "%d %d", int(($1+$3)/2), int(($2+$4)/2)}')
+    echo "tap option $n -> $xy"
+    tap_point "${xy%% *}" "${xy##* }" "option $n" && return 0
+  done
+  echo "MISS: no answer option node with a position"
+  return 1
+}
+
 tap_any() {
   local cands="$1" needle xy
   dump_ui
@@ -234,8 +262,26 @@ tap_any() {
     [ -z "$needle" ] && continue
     # uiautomator writes the hierarchy as one line: split nodes first, or
     # every match returns the root node's bounds and taps screen centre.
-    xy=$(label_nodes "$needle" | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1 | sed -E 's/bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]"/\1 \2 \3 \4/' | awk '{printf "%d %d", int(($1+$3)/2), int(($2+$4)/2)}')
+    # A widget can report an empty rect: the node exists by label, its bounds are
+    # [0,0][0,0], the centre computes to 0 0, and the tap lands in the corner of
+    # the screen. The screen never changes, and every later step reports that it
+    # could not reach its destination - which reads as a navigation problem when
+    # it is a missing position. Refuse before tapping and say which label.
+    node_bounds=$(label_nodes "$needle" | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1)
+    node_area=$(printf '%s' "$node_bounds" | sed -E 's/bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]"/\1 \2 \3 \4/' | awk '{print ($3-$1)*($4-$2)}')
+    if [ -n "$node_bounds" ] && [ "${node_area:-0}" -le 0 ]; then
+      # Wording copied from budgetplanner tool/tablet_capture.sh (claude/play-tablet-shots,
+      # 9b9a2da) so one grep finds this on every repo that taps by label.
+      echo "NODE HAS NO POSITION for '$needle': it is on the page with an empty rect,"
+      echo "  so a tap would land at the corner of the screen and the screen would be"
+      echo "  blamed for a tap that never happened. Not tapping. This is the walk"
+      echo "  being wrong, not the app, and it is not a miss either."
+      echo "  bounds: $node_bounds"
+      BAD=$((BAD+1)); continue
+    fi
+    xy=$(printf '%s' "$node_bounds" | sed -E 's/bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]"/\1 \2 \3 \4/' | awk '{printf "%d %d", int(($1+$3)/2), int(($2+$4)/2)}')
     if [ -n "$xy" ]; then
+      LANDED=$((LANDED+1))
       echo "tap '$needle' -> $xy"
       tap_point "${xy%% *}" "${xy##* }" "$needle" && return 0
       return 1
@@ -468,14 +514,13 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
         adb shell input swipe 500 1800 500 900 400; sleep 1
         tap_any "Next|التالي" || true
       else
-        case $((TRIES % 4)) in 0) AY=0.500 ;; 1) AY=0.573 ;; 2) AY=0.646 ;; 3) AY=0.719 ;; esac
-        tap_frac 0.5 "$AY" || true
+        tap_option || true
       fi
       sleep 1
       shot "${TAG}_31e_$TRIES" || true
       dump_ui
       n=$(grep -oE '(Question|السؤال) [0-9]+ (of|من) 25' "$OUT/ui.xml" | head -1 | grep -oE '[0-9]+' | sed -n '1p')
-      if [ -n "$n" ] && [ "$n" != "$QNUM" ]; then QNUM=$n; LANDED=$((LANDED+1)); fi
+      if [ -n "$n" ] && [ "$n" != "$QNUM" ]; then QNUM=$n; ADV=$((ADV+1)); fi
       echo "exam at question ${QNUM}, landed ${LANDED} of ${TRIES} attempts"
     done
     echo "--- exam totals: ${LANDED} answers landed in ${TRIES} attempts, question ${QNUM} of 25 ---"
@@ -555,6 +600,7 @@ done
 
 adbq shell wm size reset >/dev/null 2>&1
 adbq shell wm density reset >/dev/null 2>&1
+echo "--- taps: sent $SENT, landed on a node with a position $LANDED, exam answers that moved the counter $ADV ---"
 echo "--- crash check ---"
 if adb logcat -d 2>/dev/null | grep -E 'FATAL EXCEPTION|ANR in '"$PKG" >/dev/null; then
   echo "::error::FATAL or ANR in logcat"; BAD=$((BAD + 1))
