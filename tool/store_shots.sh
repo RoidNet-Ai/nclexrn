@@ -380,7 +380,7 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
     START_PRACTICE="ابدأ التدريب"; Q1="السؤال 1 من"; EXAM="اختبار تجريبي"; EXAM_FACT="اختبار تكيفي"
     REVIEW="الأخطاء"; REVIEW_T="مراجعة الأخطاء"; PROGRESS="التقدم"; READY="جاهزيتك"; LANG_PICK="العربية"
     SUBMIT="تحقق|أرسل|أظهر الإجابة"; WHY="لماذا كل إجابة"; FLAG_MARK="السؤال 1 من"; FLAG_TITLE="الأسئلة المعلّمة"
-    CASE_STUDY="دراسات حالة الجيل الجديد"; WEAK_DRILL="درّب أضعف موضوع عندي"; SETTINGS_HDR="اللغة"; EXAM_TOTAL="من 25"; EXAM_SCORE="نتيجتك"
+    CASE_STUDY="دراسات"; WEAK_DRILL="درّب أضعف موضوع عندي"; SETTINGS_HDR="اللغة"; EXAM_TOTAL="من 25"; EXAM_SCORE="نتيجتك"
     NG_MARK="تدريب الجيل الجديد"
   else
     START_PRACTICE="Start practice"; Q1="Question 1 of"; EXAM="Mock exam"; EXAM_FACT="computer adaptive"
@@ -468,12 +468,17 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
     # with a different clock. Now it has to be the score screen or the slot is
     # named missing, once, in the run log.
     # Answering the last question leaves the exam running; the score screen is
-    # behind a submit. Do not assume the loop ended on it - submit, then gate the
-    # shot on the score marker, and say so plainly if it still is not there.
-    tap_any "Finish|إنهاء|Submit|إرسال|Done|تم|Show results|عرض النتائج" || true
+    # behind whatever the app puts there. Do not assume the loop ended on it:
+    # dump the screen and print every label it carries, so the next reader knows
+    # what the post-exam state actually offers instead of inferring it.
+    dump_ui
+    echo "--- post-exam screen census ---"
+    grep -o 'content-desc="[^"]*"' "$OUT/ui.xml" | sed 's/content-desc="//; s/"$//' | grep -v '^$' | sort -u | head -40
+    echo "--- end census ---"
+    tap_any "Finish|إنهاء|أنهِ|انهِ|إنهاء الاختبار|Submit|إرسال|Done|تم|Show results|عرض النتائج|النتيجة|عرض النتيجة|Results|See results|End exam" || true
     sleep 4
     if ! shot "${TAG}_32_exam_result" "$EXAM_SCORE"; then
-      tap_any "Finish|إنهاء|Submit|إرسال|Done|تم|Show results|عرض النتائج" || true
+      tap_any "Finish|إنهاء|أنهِ|انهِ|إنهاء الاختبار|Submit|إرسال|Done|تم|Show results|عرض النتائج|النتيجة|عرض النتيجة|Results|See results|End exam" || true
       sleep 6
       if ! shot "${TAG}_32_exam_result" "$EXAM_SCORE"; then
         echo "::warning::${TAG}_32_exam_result: score screen not reached after submitting, this language's set is one slot short"
@@ -493,7 +498,11 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
     # The destination marker must be one only the Next-Gen screen carries: the
     # round counter ("السؤال 1 من") also matches the plain quiz screen, which made
     # the Arabic pass stop on an ordinary question card. The chip nextGen does not.
-    tap_until "$CASE_STUDY" "$NG_MARK" || true
+    if ! tap_until "$CASE_STUDY" "$NG_MARK"; then
+      echo "--- case-study entry not found; home labels ---"
+      grep -o 'content-desc="[^"]*"' "$OUT/ui.xml" | sed 's/content-desc="//; s/"$//' | grep -v '^$' | sort -u | head -30
+      echo "--- end labels ---"
+    fi
     tap_any "Start|ابدأ|Start this round|ابدأ هذه الجولة" || true
     sleep 2
     shot "${TAG}_13_nextgen" "$NG_MARK"
