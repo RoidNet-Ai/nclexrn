@@ -455,14 +455,34 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
     # Answer the whole exam so the result screen has answers in it, and keep
     # every question as a candidate frame: the select-all-that-apply items sit
     # deeper in the round and cannot be identified from the walk alone.
-    for i in $(seq 1 25); do
-      case $((i % 4)) in 0) AY=0.500 ;; 1) AY=0.573 ;; 2) AY=0.646 ;; 3) AY=0.719 ;; esac
-      tap_frac 0.5 "$AY" || true; sleep 1
-      shot "${TAG}_31e_$i" || true
-      # Same below-the-fold Next as in the room loop: scroll before tapping.
-      adb shell input swipe 500 1800 500 900 400; sleep 1
-      tap_any "Next|التالي" || true; sleep 2
+    # Advance by the question counter, not by counting taps. The loop used to
+    # send 25 answer taps and call it 25 questions; the dumps showed the tablet
+    # still on "Question 1 of 25" after the twenty-fifth, so the exam was never
+    # completed and the score screen was never there to shoot. An answer counts
+    # only when the counter moves; a miss retries by label.
+    QNUM=1; TRIES=0; LANDED=0
+    while [ "${QNUM:-1}" -lt 25 ] && [ "$TRIES" -lt 90 ]; do
+      TRIES=$((TRIES+1))
+      dump_ui
+      if label_has "التالي" || label_has "Next"; then
+        adb shell input swipe 500 1800 500 900 400; sleep 1
+        tap_any "Next|التالي" || true
+      else
+        case $((TRIES % 4)) in 0) AY=0.500 ;; 1) AY=0.573 ;; 2) AY=0.646 ;; 3) AY=0.719 ;; esac
+        tap_frac 0.5 "$AY" || true
+      fi
+      sleep 1
+      shot "${TAG}_31e_$TRIES" || true
+      dump_ui
+      n=$(grep -oE '(Question|السؤال) [0-9]+ (of|من) 25' "$OUT/ui.xml" | head -1 | grep -oE '[0-9]+' | sed -n '1p')
+      if [ -n "$n" ] && [ "$n" != "$QNUM" ]; then QNUM=$n; LANDED=$((LANDED+1)); fi
+      echo "exam at question ${QNUM}, landed ${LANDED} of ${TRIES} attempts"
     done
+    echo "--- exam totals: ${LANDED} answers landed in ${TRIES} attempts, question ${QNUM} of 25 ---"
+    if [ "${QNUM:-1}" -lt 25 ]; then
+      echo "::error::${TAG}: exam stopped at question ${QNUM} of 25 after ${TRIES} attempts, so the score screen cannot follow"
+      BAD=$((BAD+1))
+    fi
     # This slot used to be shot with no marker and a `|| true` behind it, so it
     # photographed the running exam and the set carried the same screen twice
     # with a different clock. Now it has to be the score screen or the slot is
