@@ -15,3 +15,10 @@ To make it portable, about fifteen minutes of work:
 3. record the goldens with the pinned Flutter SDK, then open each frame and look at it before committing it.
 
 Two harnesses that were fixed this way and verified on CI: `RoidNet-Ai/auscitizenshiptest` (a76ee54) and `RoidNet-Ai/satprep` (96e256e).
+
+## Commits made through the contents API
+
+A commit sent to the contents API without an explicit `branch` field lands on the
+repository default branch, and the call still returns 201. That put
+`tool/store_shots.sh` on `main` on 25 Dec and was reverted the same hour. Always
+pass `"branch": "store/shots-nclexrn"`.
