@@ -1,0 +1,204 @@
+{
+ "en": [
+  {
+   "cap_file": "01_02_quiz",
+   "capture": "20_quiz",
+   "eyebrow": "NCLEX RN Rounds: 728 Qs",
+   "head": [
+    "Every question",
+    "reads like the exam"
+   ],
+   "cap": "Written in the exam's own style"
+  },
+  {
+   "cap_file": "02_04_rationale",
+   "capture": "13n_2",
+   "eyebrow": "NCLEX RN Rounds: 728 Qs",
+   "head": [
+    "Why every option",
+    "is right or wrong"
+   ],
+   "cap": "A rationale for each of the four"
+  },
+  {
+   "cap_file": "03_05_nextgen",
+   "capture": "13_nextgen",
+   "eyebrow": "NCLEX RN Rounds: 728 Qs",
+   "head": [
+    "Next-gen case",
+    "studies included"
+   ],
+   "cap": "Practice the new question style"
+  },
+  {
+   "cap_file": "04_07_exam",
+   "capture": "30_exam",
+   "eyebrow": "NCLEX RN Rounds: 728 Qs",
+   "head": [
+    "A timed",
+    "mock exam"
+   ],
+   "cap": "25 questions in 40 minutes"
+  },
+  {
+   "cap_file": "05_08_exam_running",
+   "capture": "31_exam_running",
+   "eyebrow": "NCLEX RN Rounds: 728 Qs",
+   "head": [
+    "The clock and",
+    "counter stay in view"
+   ],
+   "cap": "Same pace as the real test"
+  },
+  {
+   "cap_file": "06_09_exam_answer",
+   "capture": "32_exam_result",
+   "eyebrow": "NCLEX RN Rounds: 728 Qs",
+   "head": [
+    "A score when",
+    "the clock stops"
+   ],
+   "cap": "Your result at the end of the timed set"
+  },
+  {
+   "cap_file": "07_03_answer",
+   "capture": "21_quiz_selected",
+   "eyebrow": "NCLEX RN Rounds: 728 Qs",
+   "head": [
+    "Pick an answer,",
+    "get it marked"
+   ],
+   "cap": "The right option is marked at once"
+  },
+  {
+   "cap_file": "08_10_review",
+   "capture": "40_review",
+   "eyebrow": "NCLEX RN Rounds: 728 Qs",
+   "head": [
+    "Every mistake",
+    "kept in one place"
+   ],
+   "cap": "Review and re-drill what you missed"
+  },
+  {
+   "cap_file": "09_12_progress",
+   "capture": "50_progress",
+   "eyebrow": "NCLEX RN Rounds: 728 Qs",
+   "head": [
+    "Track your readiness"
+   ],
+   "cap": "Accuracy and progress across sessions"
+  },
+  {
+   "cap_file": "10_06_room_answer",
+   "capture": "13n_3",
+   "eyebrow": "NCLEX RN Rounds: 728 Qs",
+   "head": [
+    "Answer, then read",
+    "the reasoning"
+   ],
+   "cap": "Each option explained on its own"
+  }
+ ],
+ "ar": [
+  {
+   "cap_file": "01_02_quiz",
+   "capture": "20_quiz",
+   "eyebrow": "جولات المرضى",
+   "head": [
+    "كل سؤال",
+    "بأسلوب الاختبار"
+   ],
+   "cap": "مكتوبة بأسلوب الاختبار نفسه"
+  },
+  {
+   "cap_file": "02_04_rationale",
+   "capture": "22_rationale",
+   "eyebrow": "جولات المرضى",
+   "head": [
+    "لماذا كل خيار",
+    "صحيح أو خاطئ"
+   ],
+   "cap": "تعليل لكل خيار من الأربعة"
+  },
+  {
+   "cap_file": "03_05_nextgen",
+   "capture": "13_nextgen",
+   "eyebrow": "جولات المرضى",
+   "head": [
+    "أسئلة الجيل",
+    "الجديد"
+   ],
+   "cap": "تدرّب على نمط الأسئلة الجديد"
+  },
+  {
+   "cap_file": "04_07_exam",
+   "capture": "30_exam",
+   "eyebrow": "جولات المرضى",
+   "head": [
+    "اختبار تجريبي",
+    "بوقت"
+   ],
+   "cap": "25 سؤالاً في 40 دقيقة"
+  },
+  {
+   "cap_file": "05_08_exam_running",
+   "capture": "31_exam_running",
+   "eyebrow": "جولات المرضى",
+   "head": [
+    "المؤقت والعداد",
+    "أمامك دائمًا"
+   ],
+   "cap": "بنفس سرعة الاختبار الحقيقي"
+  },
+  {
+   "cap_file": "06_09_exam_answer",
+   "capture": "32_exam_result",
+   "eyebrow": "جولات المرضى",
+   "head": [
+    "نتيجتك عند",
+    "انتهاء الوقت"
+   ],
+   "cap": "نتيجتك في نهاية الجلسة المحددة بوقت"
+  },
+  {
+   "cap_file": "07_03_answer",
+   "capture": "21_quiz_selected",
+   "eyebrow": "جولات المرضى",
+   "head": [
+    "اختر إجابة",
+    "واعرف نتيجتها"
+   ],
+   "cap": "الخيار الصحيح يظهر فورًا"
+  },
+  {
+   "cap_file": "08_10_review",
+   "capture": "40_review",
+   "eyebrow": "جولات المرضى",
+   "head": [
+    "كل خطأ محفوظ",
+    "في مكان واحد"
+   ],
+   "cap": "راجع وأعد التدريب على ما فاتك"
+  },
+  {
+   "cap_file": "09_12_progress",
+   "capture": "50_progress",
+   "eyebrow": "جولات المرضى",
+   "head": [
+    "تابع جاهزيتك"
+   ],
+   "cap": "دقتك وتقدمك بين الجلسات"
+  },
+  {
+   "cap_file": "10_06_room_answer",
+   "capture": "13n_3",
+   "eyebrow": "جولات المرضى",
+   "head": [
+    "أجب ثم اقرأ",
+    "التعليل"
+   ],
+   "cap": "كل خيار مشروح على حدة"
+  }
+ ]
+}
