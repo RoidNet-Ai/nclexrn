@@ -1,256 +1,245 @@
 #!/usr/bin/env python3
-"""Compose the nclexrn store frames from captures of the running app.
+"""Compose nclexrn iPad store frames (2048x2732) from real emulator captures.
 
-The phone set was composed by a script that was never committed, so this one
-was measured back out of the delivered art instead of invented:
+Design (2026-12-26 iPad pass): centred Almarai eyebrow/headline/caption on the
+app teal, a wide tablet frame whose screen is the capture cropped at the
+first long empty band (whole rows only, never a severed card, bottom nav and
+the empty lower half of the tablet layout are cropped away), and feature
+pills filling the space between device and caption so no frame is half empty.
+No price/free/discount wording anywhere; Latin digits only.
 
-  canvas      1290 x 2796 (Apple 6.7in)
-  eyebrow     Almarai, ink box y 143..219, centred
-  headline    line 1 ink top 265, line step 136, centred
-  device      outer rect (188,708)-(1101,2610), 34px bezel, screen inside
-  caption     ink top 2618, centred
-
-The screen area is the capture pasted at its own aspect: 845 x 1834 for a
-1290 x 2796 capture. The background is taken from the delivered art itself:
-everything except the device and the text is background, and the masked areas
-are filled from the nearest surviving background pixel, so the arcs and the
-gradient are the ones already approved rather than an imitation of them.
-
-Usage:
-  compose.py phone  <capture> <out.png>   one frame at phone size
-  compose.py ipad   <capture> <out.png>   one frame at 2048x2732
-  compose.py sheet  <config.json> <capture-dir> <out-dir> [phone|ipad]
+Usage: compose_store_frames.py sheet <en|ar> <capture-dir> <out-dir> ipad
+Captures named <lang>_2048x2732_<slot>.png (TRIM_BOTTOM px taskbar trimmed).
 """
 import json
 import os
 import sys
 
-import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FONT_BOLD = os.environ.get("FONT_BOLD", "/tmp/fonts/Almarai-ExtraBold.ttf")
+FONT_BOLD = os.environ.get("FONT_BOLD", os.path.join(HERE, "assets/fonts/Almarai-Bold.ttf"))
 FONT_REG = os.environ.get("FONT_REG", os.path.join(HERE, "assets/fonts/Almarai-Regular.ttf"))
-# Any delivered frame works: only its background survives the mask.
-BG_SRC = os.environ.get("BG_SRC", os.path.join(
-    HERE, "store/art/emulator-2026-12-22/apple/en/01_02_quiz.png"))
-
-PHONE = dict(w=1290, h=2796, eyebrow_top=143, head_top=265, head_step=136,
-             frame=(188, 708, 1101, 2610), bezel=34, cap_top=2618)
-IPAD = dict(w=2048, h=2732, eyebrow_top=70, head_top=230, head_step=200,
-            frame=(307, 700, 1741, 2600), bezel=54, cap_top=2612)
-
+W, H = 2048, 2732
 ORANGE = (242, 105, 92)
 WHITE = (255, 255, 255)
+INK = (11, 42, 44)
+PILLS = {
+    "en": ["728 questions", "Next-Gen practice", "Timed mock exam",
+           "A rationale for every option", "Mistakes review", "Readiness tracking"],
+    "ar": ["728 سؤالًا", "أسئلة الجيل الجديد", "اختبار تجريبي بوقت",
+           "تعليل لكل خيار", "مراجعة الأخطاء", "تابع جاهزيتك"],
+}
 
 
-def background(size, mask_boxes, cache_dir="/tmp/bgcache"):
-    """The delivered art with device and text replaced by nearest background.
-
-    The arcs are large and faint, so a nearest-neighbour fill leaves them
-    continuous; nothing is invented.
-    """
-    os.makedirs(cache_dir, exist_ok=True)
-    cache = os.path.join(cache_dir, "bg-%dx%d.png" % size)
-    if os.path.exists(cache):
-        return Image.open(cache).convert("RGB")
-    im = Image.open(BG_SRC).convert("RGB")
-    a = np.asarray(im).copy()
-    mask = np.zeros(a.shape[:2], bool)
-    # The boxes are in canvas coordinates and the source art is a different
-    # size, so they have to be scaled into the source before masking. Masking
-    # with canvas coordinates left the source's own eyebrow and device edges
-    # outside the hole, and they showed through the composed frame.
-    # boxes are given in the source art's own pixels
-    for (x0, y0, x1, y1) in mask_boxes:
-        mask[max(0, int(y0)):int(y1), max(0, int(x0)):int(x1)] = True
-    if not mask.any():
-        return im.resize(size, Image.LANCZOS)
-    from scipy.ndimage import distance_transform_edt, gaussian_filter
-    # Seed the hole from the nearest real background pixel, then diffuse: the
-    # arcs are smooth, so a diffusion fill continues them across the device
-    # instead of leaving the straight-edged blocks a nearest fill leaves.
-    idx = distance_transform_edt(mask, return_distances=False, return_indices=True)
-    filled = a[tuple(idx)].astype(np.float64)
-    keep = ~mask
-    for _ in range(400):
-        for c in range(3):
-            ch = filled[:, :, c]
-            avg = (np.roll(ch, 1, 0) + np.roll(ch, -1, 0) + np.roll(ch, 1, 1) + np.roll(ch, -1, 1)) / 4.0
-            ch[mask] = avg[mask]
-    # one softening pass inside the hole only
-    for c in range(3):
-        blurred = gaussian_filter(filled[:, :, c], 6)
-        ch = filled[:, :, c]
-        ch[mask] = blurred[mask]
-    out = Image.fromarray(np.clip(filled, 0, 255).astype(np.uint8))
-    out = out.resize(size, Image.LANCZOS)
-    out.save(cache)
-    return out
+def font(path, size):
+    return ImageFont.truetype(path, int(size))
 
 
-def fit_width(font_path, text, target_w, lo=20, hi=400, rtl=False):
-    """Font size whose rendered ink width is closest to target_w.
-
-    Measured with the direction and language it will be drawn with: an Arabic
-    string shaped for RTL is not the width the unshaped string reports, and
-    fitting the wrong one produced sizes that ran off the canvas.
-    """
-    kw = dict(direction="rtl", language="ar") if rtl else {}
-    best, bestd = None, 1e9
-    for size in range(lo, hi):
-        f = ImageFont.truetype(font_path, size)
-        b = f.getbbox(text, **kw)
-        d = abs((b[2] - b[0]) - target_w)
-        if d < bestd:
-            best, bestd = (f, size), d
-    return best
+def text_w(draw, text, fnt, rtl):
+    b = draw.textbbox((0, 0), text, font=fnt,
+                      direction="rtl" if rtl else "ltr",
+                      language="ar" if rtl else None)
+    return b[2] - b[0], b
 
 
-def draw_centred(draw, text, font, ink_top, fill, W, rtl=False):
-    b = font.getbbox(text, direction="rtl" if rtl else "ltr")
-    w = b[2] - b[0]
-    x = (W - w) // 2 - b[0]
-    y = ink_top - b[1]
-    draw.text((x, y), text, font=font, fill=fill,
+def fit(draw, path, text, max_w, max_size, rtl):
+    size = max_size
+    while size > 30:
+        fnt = font(path, size)
+        if text_w(draw, text, fnt, rtl)[0] <= max_w:
+            return fnt
+        size -= 4
+    return font(path, 30)
+
+
+def draw_centred(draw, text, fnt, ink_top, fill, rtl):
+    w, b = text_w(draw, text, fnt, rtl)
+    draw.text(((W - w) // 2 - b[0], ink_top - b[1]), text, font=fnt, fill=fill,
               direction="rtl" if rtl else "ltr", language="ar" if rtl else None)
 
 
-def set_sizes(cfg_lang, geo, rtl=False):
-    """One type size per set, so no frame's copy can overflow the canvas.
-
-    Fitting each frame on its own longest line let a short Arabic headline take
-    a huge size and run over the device; the set is only consistent if every
-    frame shares the size that the widest line in the set allows.
-    """
-    W = geo["w"]
-    scale = W / 1290.0
-    widest_eyebrow = max(c["eyebrow"] for c in cfg_lang)
-    # Type has to fit the space the layout gives it, not just the width: a size
-    # that fits the canvas horizontally still runs into the device if the block
-    # is only allowed so many rows. Both limits, then the smaller.
-    room_eyebrow = int((geo["head_top"] - geo["eyebrow_top"]) / 1.55)
-    max_lines = max(len(c["head"]) for c in cfg_lang)
-    room_head = int((geo["frame"][1] - geo["head_top"] - 40) / max_lines / 1.32)
-    room_cap = int((geo["h"] - geo["cap_top"]) / 1.25)
-    f_eyebrow, _ = fit_width(FONT_BOLD, widest_eyebrow, 1031 * scale, hi=room_eyebrow, rtl=rtl)
-    head_limit = 0.88 * W
-    cap_limit = 0.80 * W
-    size = room_head
-    for c in cfg_lang:
-        for line in c["head"]:
-            f, sz = fit_width(FONT_BOLD, line, head_limit, hi=room_head, rtl=rtl)
-            size = min(size, sz)
-    f_head = ImageFont.truetype(FONT_BOLD, size)
-    size = room_cap
-    for c in cfg_lang:
-        f, sz = fit_width(FONT_REG, c["cap"], cap_limit, hi=room_cap, rtl=rtl)
-        size = min(size, sz)
-    f_cap = ImageFont.truetype(FONT_REG, size)
-    return f_eyebrow, f_head, f_cap
+def background():
+    top, bottom = (4, 92, 98), (7, 122, 126)
+    img = Image.new("RGB", (W, H))
+    d = ImageDraw.Draw(img)
+    for y in range(H):
+        t = y / H
+        d.line([(0, y), (W, y)],
+               fill=tuple(int(top[i] + (bottom[i] - top[i]) * t) for i in range(3)))
+    # diagonal light wedge + faint arcs, matching the phone set
+    overlay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    od = ImageDraw.Draw(overlay)
+    od.polygon([(0, 0), (760, 0), (0, 620)], fill=(255, 255, 255, 16))
+    od.polygon([(W, H), (W - 700, H), (W, H - 560)], fill=(0, 0, 0, 26))
+    for r in (900, 1250, 1600):
+        od.ellipse([W - r, -r // 2, W + r, r], outline=(255, 255, 255, 22), width=3)
+        od.ellipse([-r, H - r, r, H + r // 2], outline=(255, 255, 255, 18), width=3)
+    img.paste(Image.alpha_composite(img.convert("RGBA"), overlay).convert("RGB"), (0, 0))
+    return img
 
 
-def compose(capture_path, out_path, geo, eyebrow, headline, caption, rtl=False, sizes=None):
-    W, H = geo["w"], geo["h"]
+def content_crop(cap):
+    """Crop at the first long empty band below the content (whole rows)."""
+    small = cap.resize((256, max(1, cap.height * 256 // cap.width)))
+    px = small.load()
+    w, h = small.size
+    bg = px[w // 2, h - 2]
+    empty = []
+    for y in range(h):
+        n = 0
+        for x in range(w):
+            p = px[x, y]
+            if abs(p[0] - bg[0]) + abs(p[1] - bg[1]) + abs(p[2] - bg[2]) > 36:
+                n += 1
+                if n > 2:
+                    break
+        empty.append(n <= 2)
+    scale = cap.height / h
+    y = int(h * 0.30)
+    while y < h:
+        if empty[y]:
+            end = y
+            while end < h and empty[end]:
+                end += 1
+            if (end - y) * scale >= 300:
+                return cap.crop((0, 0, cap.width, min(cap.height, int(y * scale) + 56)))
+            y = end
+        else:
+            y += 1
+    return cap
+
+
+def compose(capture_path, out_path, cfg, lang):
+    rtl = lang == "ar"
     cap = Image.open(capture_path).convert("RGB")
-    # The tablet pass lays the app out above the Android 13 taskbar, which is
-    # 120px of the display and shows other apps' icons: it must not be in a
-    # store frame. Trimming it is a crop to the app's own content edge, taken
-    # from the capture's UI tree, not a guessed number of pixels.
-    trim = int(os.environ.get("TRIM_BOTTOM", "0"))
-    if trim:
+    trim = int(os.environ.get("TRIM_BOTTOM", "120"))
+    if trim and cap.height > trim + 400:
         cap = cap.crop((0, 0, cap.width, cap.height - trim))
-    fx0, fy0, fx1, fy1 = geo["frame"]
-    bz = geo["bezel"]
-    # The screen area comes from the capture's own aspect, never from the frame
-    # box: resizing into a box of a slightly different aspect squeezes the
-    # capture (the phone box was 0.4607 against the capture's 0.4613, and the
-    # iPad box 0.740 against 0.7496), which moves every pixel sideways by a
-    # little and would have been invisible until someone measured the type.
-    fw, fh = (fx1 - fx0) - 2 * bz, (fy1 - fy0) - 2 * bz
-    ar = cap.height / cap.width
-    sw, sh = fw, int(round(fw * ar))
-    if sh > fh:
-        sh, sw = fh, int(round(fh / ar))
-    ox, oy = fx0 + bz + (fw - sw) // 2, fy0 + bz + (fh - sh) // 2
+    cap = content_crop(cap)
 
-    # The holes are cut in the SOURCE art, so they are described in the source
-    # art's own geometry (a phone frame), not in the canvas being composed.
-    # Using the canvas geometry left the source's eyebrow outside the hole and
-    # it showed through every frame as a ghost of itself.
-    s_geo = PHONE
-    boxes = [(s_geo["frame"][0] - 6, s_geo["frame"][1] - 6, s_geo["frame"][2] + 6, s_geo["frame"][3] + 6),
-             (0, 0, 1290, s_geo["head_top"] + 2 * s_geo["head_step"] + 60),
-             (0, s_geo["cap_top"] - 30, 1290, 2796)]
-    bg = background((W, H), boxes)
+    img = background()
+    d = ImageDraw.Draw(img)
+    f_eye = fit(d, FONT_BOLD, cfg["eyebrow"], 1500, 96, rtl)
+    draw_centred(d, cfg["eyebrow"], f_eye, 58, ORANGE, rtl)
+    head_size = 168
+    while head_size > 60:
+        f_head = font(FONT_BOLD, head_size)
+        if all(text_w(d, line, f_head, rtl)[0] <= 1840 for line in cfg["head"]):
+            break
+        head_size -= 6
+    y = 196
+    for line in cfg["head"]:
+        draw_centred(d, line, f_head, y, WHITE, rtl)
+        y += int(head_size * 1.18)
 
-    scale = W / 1290.0
-    if sizes:
-        f_eyebrow, f_head, f_cap = sizes
-    else:
-        f_eyebrow, _ = fit_width(FONT_BOLD, eyebrow, 1031 * scale)
-        longest = max(headline, key=len)
-        f_head, _ = fit_width(FONT_BOLD, longest, (1125 if len(headline) > 1 else 1000) * scale)
-        f_cap, _ = fit_width(FONT_REG, caption, 884 * scale)
+    # device: wide frame, screen = cropped capture at its own aspect
+    frame_x, frame_y, frame_w, bezel = 144, 616, 1760, 44
+    screen_w = frame_w - 2 * bezel
+    screen_h = int(round(screen_w * cap.height / cap.width))
+    max_screen_h = 1760
+    if screen_h > max_screen_h:  # very tall content: shrink to fit, centred
+        screen_w = int(round(max_screen_h * cap.width / cap.height))
+        screen_h = max_screen_h
+        frame_w = screen_w + 2 * bezel
+        frame_x = (W - frame_w) // 2
+    frame_h = screen_h + 2 * bezel
+    cap_top = 2548
+    gap_h0 = cap_top - 36 - (frame_y + frame_h + 44)
+    pill_rows = 2 if gap_h0 >= 300 else (1 if gap_h0 >= 130 else 0)
+    pill_h = 124 if gap_h0 >= 560 else 104
+    pills_total = pill_rows * pill_h + max(0, pill_rows - 1) * 36
+    block_h = frame_h + (44 + pills_total if pill_rows else 0)
+    frame_y = 616 + max(0, (cap_top - 36 - 616 - block_h) // 2)
+    shadow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(shadow).rounded_rectangle(
+        [frame_x, frame_y + 26, frame_x + frame_w, frame_y + frame_h + 26],
+        radius=92, fill=(0, 0, 0, 90))
+    img.paste(Image.alpha_composite(img.convert("RGBA"),
+                                    shadow.filter(ImageFilter.GaussianBlur(28))).convert("RGB"), (0, 0))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([frame_x, frame_y, frame_x + frame_w - 1, frame_y + frame_h - 1],
+                        radius=92, fill=INK)
+    screen = cap.resize((screen_w, screen_h), Image.LANCZOS)
+    mask = Image.new("L", (screen_w, screen_h), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, screen_w - 1, screen_h - 1],
+                                           radius=56, fill=255)
+    img.paste(screen, (frame_x + bezel, frame_y + bezel), mask)
+    d = ImageDraw.Draw(img)
 
-    d = ImageDraw.Draw(bg)
-    draw_centred(d, eyebrow, f_eyebrow, geo["eyebrow_top"], ORANGE, W, rtl)
-    y = geo["head_top"]
-    for line in headline:
-        draw_centred(d, line, f_head, y, WHITE, W, rtl)
-        y += geo["head_step"]
-    draw_centred(d, caption, f_cap, geo["cap_top"], WHITE, W, rtl)
+    f_cap = fit(d, FONT_REG, cfg["cap"], 1800, 84, rtl)
+    draw_centred(d, cfg["cap"], f_cap, cap_top, WHITE, rtl)
 
-    # device: rounded bezel, capture pasted inside
-    r = int(bz * 1.6)
-    d.rounded_rectangle([fx0, fy0, fx1 - 1, fy1 - 1], radius=r, fill=(11, 42, 44))
-    screen = cap.resize((sw, sh), Image.LANCZOS)
-    inner = Image.new("RGB", (sw, sh))
-    inner.paste(screen, (0, 0))
-    m = Image.new("L", (sw, sh), 0)
-    ImageDraw.Draw(m).rounded_rectangle([0, 0, sw - 1, sh - 1], radius=int(bz * 0.9), fill=255)
-    bg.paste(inner, (ox, oy), m)
-
-    bg.save(out_path)
-    return out_path
+    # feature pills fill the gap between device and caption
+    gap_top = frame_y + frame_h + 44
+    gap_h = cap_top - 36 - gap_top
+    pills = PILLS[lang]
+    rows = pill_rows
+    if rows:
+        per = 3
+        chosen = pills[:per * rows]
+        f_pill = font(FONT_BOLD, 62 if pill_h > 110 else 54)
+        row_gap = 36
+        total_h = rows * pill_h + (rows - 1) * row_gap
+        py = gap_top + max(0, (gap_h - total_h) // 2)
+        for r in range(rows):
+            row = chosen[r * per:(r + 1) * per]
+            widths = [text_w(d, t, f_pill, rtl)[0] + 118 for t in row]
+            total_w = sum(widths) + 36 * (len(row) - 1)
+            if total_w > 1900:  # shrink type until the row fits
+                f_pill = fit(d, FONT_BOLD, max(row, key=len), 520, 54, rtl)
+                widths = [text_w(d, t, f_pill, rtl)[0] + 118 for t in row]
+                total_w = sum(widths) + 36 * (len(row) - 1)
+            px = (W - total_w) // 2
+            for t, pw in zip(row, widths):
+                d.rounded_rectangle([px, py, px + pw, py + pill_h], radius=pill_h // 2,
+                                    fill=(255, 255, 255))
+                cx = px + pw - 54 if rtl else px + 54
+                cy = py + pill_h // 2
+                d.ellipse([cx - 27, cy - 27, cx + 27, cy + 27], fill=(7, 122, 126))
+                d.line([(cx - 12, cy), (cx - 3, cy + 10), (cx + 14, cy - 12)],
+                       fill=WHITE, width=7, joint="curve")
+                d.text((px + pw // 2 + (-34 if rtl else 34), cy), t,
+                       font=f_pill, fill=INK, anchor="mm",
+                       direction="rtl" if rtl else "ltr",
+                       language="ar" if rtl else None)
+                px += pw + 36
+            py += pill_h + row_gap
+    img.save(out_path)
+    print(out_path, "crop", cap.size, "screen", screen_w, screen_h, "gap", gap_h)
 
 
 def main():
-    if len(sys.argv) < 4:
+    if len(sys.argv) < 5 or sys.argv[1] != "sheet":
         print(__doc__)
         sys.exit(2)
-    mode, src, dst = sys.argv[1], sys.argv[2], sys.argv[3]
+    lang, src_dir, out_dir = sys.argv[2], sys.argv[3], sys.argv[4]
     cfg = json.load(open(os.environ.get(
         "CREATIVE", os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                  "creative-nclexrn.json"))))
-    rtl = os.path.basename(src).startswith("ar_")
-    if mode == "phone":
-        c = cfg["en" if not rtl else "ar"][0]
-        compose(src, dst, PHONE, c["eyebrow"], c["head"], c["cap"], rtl)
-    elif mode == "ipad":
-        c = cfg["en" if not rtl else "ar"][0]
-        compose(src, dst, IPAD, c["eyebrow"], c["head"], c["cap"], rtl)
-    elif mode == "sheet":
-        lang, src_dir, out_dir = sys.argv[2], sys.argv[3], sys.argv[4]
-        geo = IPAD if (len(sys.argv) > 5 and sys.argv[5] == "ipad") else PHONE
-        os.makedirs(out_dir, exist_ok=True)
-        rtl = lang == "ar"
-        sizes = set_sizes(cfg[lang], geo, rtl)
-        print("type sizes:", [round(f.size) for f in sizes])
-        for i, c in enumerate(cfg[lang], 1):
-            cap = os.path.join(src_dir, "%s_%s_%s.png" % (lang, geo["w"], c["capture"]))
-            if not os.path.exists(cap):
-                # captures are named <lang>_<W>x<H>_<frame>.png
+    os.makedirs(out_dir, exist_ok=True)
+    missing = []
+    for i, c in enumerate(cfg[lang], 1):
+        candidates = [c["capture"]] + c.get("alt_captures", [])
+        cap = None
+        for name in candidates:
+            for pat in ("%s_2048x2732_%s.png" % (lang, name),
+                        "%s_*_%s.png" % (lang, name)):
                 import glob
-                hits = glob.glob(os.path.join(src_dir, "%s_*_%s.png" % (lang, c["capture"])))
-                if not hits:
-                    print("MISSING capture for frame %02d %s" % (i, c["capture"]))
-                    continue
-                cap = hits[0]
-            out = os.path.join(out_dir, "%02d_%s.png" % (i, c["cap_file"]))
-            compose(cap, out, geo, c["eyebrow"], c["head"], c["cap"], rtl, sizes)
-            print(out)
-    print(dst)
+                hits = sorted(glob.glob(os.path.join(src_dir, pat)))
+                if hits:
+                    cap = hits[0]
+                    break
+            if cap:
+                break
+        if not cap:
+            missing.append((i, candidates))
+            print("MISSING capture for frame %02d %s" % (i, candidates))
+            continue
+        compose(cap, os.path.join(out_dir, "%s.png" % c["cap_file"]), c, lang)
+    if missing:
+        print("MISSING_FRAMES", missing)
+        sys.exit(1)
 
 
 if __name__ == "__main__":
