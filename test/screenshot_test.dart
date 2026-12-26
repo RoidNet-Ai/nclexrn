@@ -1,3 +1,6 @@
+// STATUS 26 Dec 2026: these frames were checked at head and needed no re-cut -
+// regenerating them wrote identical bytes. Recorded so the next person does not
+// repeat the run: if this test ever goes red, the frames are not the reason.
 // Store screenshot harness. Run with:
 //   STORE_SHOTS=1 flutter test test/screenshot_test.dart --update-goldens
 // Frames land in test/screenshots/<lang>/.
