@@ -4,7 +4,17 @@
 /// choices are locked: they keep their authored slot.
 library;
 
+import 'dart:math';
+
 import 'models.dart';
+
+/// The permutation for this launch. A launch draws it once, so the same question
+/// can sit in a different slot on a retake; nothing about the slot is a property
+/// of the question's position in the bank, which is what a learner could learn.
+int _launchSeed = Random().nextInt(1 << 31);
+
+/// Pins the launch seed for a test run. Never called by the app.
+void pinLaunchSeed(int seed) => _launchSeed = seed;
 
 /// True for choices that must keep their position, like
 /// "All of the above" or "None of the above".
@@ -33,29 +43,31 @@ bool isLockedChoice(String text) {
 }
 
 extension AnswerLayout on Q {
-  /// Returns this question with the correct choice (and its explanation)
-  /// moved to slot `position % choices.length` (wrapping past locked
-  /// slots). Wrong choices keep their authored order. Deterministic per
-  /// [position], so the slot distribution across the bank is even by
-  /// construction.
+  /// Returns this question with every unlocked choice permuted, so the correct
+  /// choice's slot is a property of this launch and of nothing a learner can
+  /// read off the screen. Locked choices keep their authored slot and stay
+  /// correct when they are the answer.
+  ///
+  /// This replaced a swap that moved the answer into `position % choices.length`
+  /// and left the other choices in authored order: even across the bank, but a
+  /// pattern among the wrong values survived it, and the slot was a function of
+  /// the question's position, so a retake showed the same question in the same
+  /// place.
   Q laidOut(int position) {
     final n = choices.length;
     if (n < 2 || isLockedChoice(choices[answer])) return this;
-    var target = position % n;
-    var guard = 0;
-    while (isLockedChoice(choices[target]) && guard < n) {
-      target = (target + 1) % n;
-      guard++;
-    }
-    if (target == answer) return this;
+    final free = [for (var i = 0; i < n; i++) if (!isLockedChoice(choices[i])) i];
+    if (free.length < 2) return this;
+    final rnd = Random(_launchSeed ^ (position * 0x9E3779B1));
+    final order = [...free]..shuffle(rnd);
     final c = List<String>.of(choices);
     final e = List<String>.of(expl);
-    final tmp = c[target];
-    c[target] = c[answer];
-    c[answer] = tmp;
-    final te = e[target];
-    e[target] = e[answer];
-    e[answer] = te;
-    return Q(topic, q, c, target, e);
+    var newAnswer = answer;
+    for (var k = 0; k < free.length; k++) {
+      c[free[k]] = choices[order[k]];
+      e[free[k]] = expl[order[k]];
+      if (order[k] == answer) newAnswer = free[k];
+    }
+    return Q(topic, q, c, newAnswer, e);
   }
 }
