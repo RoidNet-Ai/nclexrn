@@ -109,6 +109,18 @@ const _quiz = QuizPage(
   args: QuizArgs(items: [QuizItem(0), QuizItem(1), QuizItem(2)], mode: QuizMode.practice),
 );
 
+// The screens the store set names and the harness did not reach. QuizPage takes its
+// mode as an argument, so exam and review are a constructor away - no device needed.
+const _exam = QuizPage(
+  args: QuizArgs(items: [QuizItem(0), QuizItem(1), QuizItem(2), QuizItem(3)], mode: QuizMode.exam),
+);
+const _review = QuizPage(
+  args: QuizArgs(items: [QuizItem(0), QuizItem(1)], mode: QuizMode.review),
+);
+const _nextgen = QuizPage(
+  args: QuizArgs(items: [QuizItem(1000), QuizItem(1001)], mode: QuizMode.practice),
+);
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final enabled = Platform.environment['STORE_SHOTS'] == '1';
@@ -141,6 +153,16 @@ void main() {
       await shoot('04-home', const HomePage());
       await shoot('09-quiz', _quiz);
       await shoot('11-settings', const SettingsPage());
+      await shoot('07-exam', _exam);
+      await shoot('03-nextgen', _nextgen);
+      await shoot('05-review', _review);
+
+      // The exam with the clock running: a real timer, so pump it rather than
+      // pretending a second passed.
+      await tester.pumpWidget(await _app(lang, _exam));
+      await tester.pump(const Duration(seconds: 90));
+      await expectLater(find.byType(MaterialApp),
+          matchesGoldenFile('screenshots/$lang/08-exam-running.png'));
 
       // Answered, so the rationale is on screen: the frame that shows a
       // reason for every answer.
