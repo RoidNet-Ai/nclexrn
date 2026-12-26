@@ -35,6 +35,8 @@ on:
       - 'tool/store_shots.sh'
       - 'tool/creative-nclexrn.json'
       - '.github/workflows/store_shots.yml'
+permissions:
+  contents: write
 concurrency:
   group: store-shots
   cancel-in-progress: false
@@ -122,10 +124,31 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
           script: |
-            ONLY="${{ github.event.inputs.only }}" SIZES="2048x2732:320" bash tool/store_shots.sh "${{ github.event.inputs.langs }}"
+            ONLY="${{ github.event.inputs.only }}" SIZES="2048x2732:400" bash tool/store_shots.sh "${{ github.event.inputs.langs }}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: store-shots-tablet
           path: store-shots/
           if-no-files-found: warn
+      - name: Compose iPad frames and commit them to this branch
+        run: |
+          pip install --quiet pillow
+          ls store-shots/ | head -60
+          FONT_BOLD=assets/fonts/Almarai-Bold.ttf FONT_REG=assets/fonts/Almarai-Regular.ttf TRIM_BOTTOM=120 python3 tool/compose_store_frames.py sheet en store-shots store/art/ipad-2026-12-26/en ipad
+          FONT_BOLD=assets/fonts/Almarai-Bold.ttf FONT_REG=assets/fonts/Almarai-Regular.ttf TRIM_BOTTOM=120 python3 tool/compose_store_frames.py sheet ar store-shots store/art/ipad-2026-12-26/ar ipad
+          python3 - <<'PY'
+          from PIL import Image
+          import glob, sys
+          fs = sorted(glob.glob("store/art/ipad-2026-12-26/*/*.png"))
+          print(len(fs), "frames")
+          for f in fs:
+              im = Image.open(f); print(f, im.size)
+              assert im.size == (2048, 2732), (f, im.size)
+          assert len(fs) == 20, len(fs)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add store/art/ipad-2026-12-26
+          git commit -m "store art: nclexrn iPad 10 en + 10 ar from emulator run $GITHUB_RUN_ID" || echo "no frame changes"
+          git push origin HEAD:ipad-nclexrn-20261226
