@@ -1,5 +1,6 @@
 # Shipping graphics the store uploads, and the sha256 of each.
-# Written by scripts/art_manifest.py --write; checked by --check.
+# Written by RoidNet-Ai/roidnet-workflows .github/scripts/art_manifest.py --write; checked by --check.
+# The script lives in the kit, not in this repo: an app has no scripts/art_manifest.py.
 # A line that no longer matches is a graphic that changed without the manifest,
 # which is how a stale count or a stale screenshot reaches a store page.
 store/art/current/phone/ar/01_rounds.png	3675d417f7356872a465bbd3345d536545d3048d202698688ebdea984a4ce7b8
@@ -30,7 +31,7 @@ store/art/current/play/ar/05_nextgen.png	370235df9b33508df271c50319e36993d2313e4
 store/art/current/play/ar/06_progress.png	d02733f56d786dbab7c5e11a0fa177c2cb2bcea437435aeccacadd24d984b5cd
 store/art/current/play/ar/07_weak.png	d95b8d60314d42bc296a8b3ea3a6df61b4eddb15aaa1a39bd739b0430f7c91ad
 store/art/current/play/ar/08_exam.png	641fa6065d4e34b1f36d08f7c47acc3678b720c311b066765712a6c9fcbdd92f
-store/art/current/play/ar/feature.png	4b6c1a6b067320bd0bd6884ab33379e16295f44c793e362b77539856c39eba60
+store/art/current/play/ar/feature.png	0db380e45051fd501be6ba3be674b365da334b69d53e9cea4bfe3cc0ae625031
 store/art/current/play/en/01_rounds.png	5ccdbd08c09dbad68b1d788c94978d3316f17583b9023ee94588f86663c348e6
 store/art/current/play/en/02_rooms.png	12ef608812d13a706ca8f9980701ff7ccda86ce0131fe12977d4288e1e7e0e0f
 store/art/current/play/en/03_rationales.png	1896d75951ecdeaba4271a9318bc80135059a589a329fb4c1b470f32a128df73
@@ -39,11 +40,11 @@ store/art/current/play/en/05_nextgen.png	357b5a475f6afa588d6321c8491f84dae00a1b2
 store/art/current/play/en/06_progress.png	be202cb48acec5b1db683831477b426cc1667d5c309d056613ce9190ba094dcc
 store/art/current/play/en/07_weak.png	4582b6277f8e1ac1a5b574d696caf4e8a1699bb8e6db3094b637ae8e66e059ce
 store/art/current/play/en/08_exam.png	c7e88ca74b324c4e1e33a0e459c27b4d44ff2ee43fbc3c05ac666b7339c64bf6
-store/art/current/play/en/feature.png	b501941a3fa41f062042b99c7a67c987cb1ba4e60837b8f8e4b08859c591f60e
-store/art/current/promotional/ar/header.png	91ab8cb5e85ae0409696866baf9628cb74a731ddd0552eed5c3c383695c68cca
-store/art/current/promotional/ar/search.png	bded657d9dcba19c40937790f7ccec08a85f15a1fe32d9bdea7f14bb01b0f204
-store/art/current/promotional/en/header.png	9be1588d4f1855906a11d22d77bb14d2032e8dcc2d793c6c219c1bc9d4e0befa
-store/art/current/promotional/en/search.png	c9a211abad7787f533f2d5d0be004b575fba29ba2de33197ad87730aa3bdce8b
+store/art/current/play/en/feature.png	b7a4c1568b48680e4977ddebe5e5125513ba2757868c536584133ff93a2bf5dd
+store/art/current/promotional/ar/header.png	24d896fd0342cbb9f124aa9944d29684449ea97fbd881af6b7094911e8499345
+store/art/current/promotional/ar/search.png	723b7d3abd8f7e8e3201be688843261bdf791244fc42da6dc66f1f92f971a74b
+store/art/current/promotional/en/header.png	9c20147ffc10e0139d08afcbb303ad52c65a1bb3043ea77e748141a4f2d585fd
+store/art/current/promotional/en/search.png	eaaef7de6881f7cc7f528e569741ab61ae4a1bf4762cc7e808089f670d8c2b75
 store/art/current/small/ar/01_rounds.png	6584529c50f7dbf1293e323d9c829ec5606cf3564c7a79c0c361cc22b10f1259
 store/art/current/small/ar/02_rooms.png	8b5101c8e6d8cac1c3543e3c12aa6fbe2e575d78d08e80a4e9beb222de68a258
 store/art/current/small/ar/03_rationales.png	3bda4a1e93c44d6c646636e9ce515acb5f555793f7836b372d10e7073be1d294
