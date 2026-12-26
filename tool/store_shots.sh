@@ -372,6 +372,7 @@ adbq install "$APK" || { echo "::error::install failed"; exit 1; }
 adbq shell cmd connectivity airplane-mode enable >/dev/null 2>&1 || adbq shell settings put global airplane_mode_on 1 >/dev/null 2>&1
 adbq shell svc wifi disable >/dev/null 2>&1
 adbq shell svc data disable >/dev/null 2>&1
+adbq shell settings put system font_scale 1.15 >/dev/null 2>&1
 adbq logcat -c >/dev/null 2>&1
 
 for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
@@ -433,15 +434,14 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
     # Four real attempts, so progress is a reader partway through and not a
     # fresh install. Ten finishes the room, and a finished room can no longer
     # be entered, which is what stopped the next-gen and weakest-drill walks.
-    for i in $(seq 1 6); do
+    for i in $(seq 1 8); do
       # The Next button sits below the rationale, outside the scroll viewport:
       # tap_any cannot see it until the page is scrolled down. Without this
       # swipe the loop re-answers the same question and nothing is recorded,
       # which is what left progress at zero.
-      adb shell input swipe 500 1800 500 900 400; sleep 1
+      adb shell input swipe 1024 2050 1024 1100 400; sleep 1
       tap_any "Next|التالي" || true; sleep 2
-      case $((i % 4)) in 0) AY=0.500 ;; 1) AY=0.573 ;; 2) AY=0.646 ;; 3) AY=0.719 ;; esac
-      tap_frac 0.5 "$AY" || true; sleep 1
+      tap_first_answer || true; sleep 1
       tap_any "$SUBMIT" || true; sleep 1
     done
     go_home "$START_PRACTICE" || true
@@ -461,18 +461,19 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
     # completed and the score screen was never there to shoot. An answer counts
     # only when the counter moves; a miss retries by label.
     QNUM=1; TRIES=0; LANDED=0
-    while [ "${QNUM:-1}" -lt 25 ] && [ "$TRIES" -lt 90 ]; do
+    while [ "${QNUM:-1}" -lt 25 ] && [ "$TRIES" -lt 80 ]; do
       TRIES=$((TRIES+1))
       dump_ui
+      if label_has "$EXAM_SCORE"; then echo "exam score screen reached"; break; fi
       if label_has "التالي" || label_has "Next"; then
-        adb shell input swipe 500 1800 500 900 400; sleep 1
+        adb shell input swipe 1024 2050 1024 1100 400; sleep 1
         tap_any "Next|التالي" || true
       else
-        case $((TRIES % 4)) in 0) AY=0.500 ;; 1) AY=0.573 ;; 2) AY=0.646 ;; 3) AY=0.719 ;; esac
-        tap_frac 0.5 "$AY" || true
+        tap_first_answer || true
+        sleep 1
+        tap_any "$SUBMIT" || true
       fi
       sleep 1
-      shot "${TAG}_31e_$TRIES" || true
       dump_ui
       n=$(grep -oE '(Question|السؤال) [0-9]+ (of|من) 25' "$OUT/ui.xml" | head -1 | grep -oE '[0-9]+' | sed -n '1p')
       if [ -n "$n" ] && [ "$n" != "$QNUM" ]; then QNUM=$n; LANDED=$((LANDED+1)); fi
@@ -511,10 +512,10 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
     shot "${TAG}_40_review" "$REVIEW_T"
     tap_until "$PROGRESS" "$READY" || true
     shot "${TAG}_50_progress" "$READY"
-    adb shell input swipe 500 1700 500 800 400; sleep 2
+    adb shell input swipe 1024 2050 1024 1100 400; sleep 2
     shot "${TAG}_51_progress_scrolled" "$READY"
     go_home "$START_PRACTICE" || true
-    adb shell input swipe 500 1700 500 900 400; sleep 2
+    adb shell input swipe 1024 2050 1024 1100 400; sleep 2
     # The destination marker must be one only the Next-Gen screen carries: the
     # round counter ("السؤال 1 من") also matches the plain quiz screen, which made
     # the Arabic pass stop on an ordinary question card. The chip nextGen does not.
@@ -528,8 +529,7 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
     shot "${TAG}_13_nextgen" "$NG_MARK"
     # Walk deeper into the next-gen room: keep every question as a candidate.
     for i in $(seq 1 10); do
-      case $((i % 4)) in 0) AY=0.500 ;; 1) AY=0.573 ;; 2) AY=0.646 ;; 3) AY=0.719 ;; esac
-      tap_frac 0.5 "$AY" || true; sleep 1
+      tap_first_answer || true; sleep 1
       tap_any "Check|Submit|Show answer|تحقق|أرسل|أظهر الإجابة" || true; sleep 1
       shot "${TAG}_13n_$i" || true
       # Keep the first answered question whose rationale ends above the bar and
@@ -542,7 +542,7 @@ for LANG in $(printf '%s' "$LANGS" | tr ',' ' '); do
       tap_any "Next|التالي" || true; sleep 1
     done
     go_home "$START_PRACTICE" || true
-    adb shell input swipe 500 1700 500 900 400; sleep 2
+    adb shell input swipe 1024 2050 1024 1100 400; sleep 2
     tap_until "$WEAK_DRILL" "$FLAG_MARK" || true
     tap_any "Start|ابدأ|Start this round|ابدأ هذه الجولة" || true
     sleep 2
