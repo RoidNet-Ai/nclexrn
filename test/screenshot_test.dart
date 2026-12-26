@@ -16,6 +16,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:nclexrn/core/billing/billing.dart';
+import 'package:nclexrn/core/answer_layout.dart';
 import 'package:nclexrn/core/billing/store.dart';
 import 'package:nclexrn/core/state/app_state.dart';
 import 'package:nclexrn/core/theme/app_theme.dart';
@@ -111,6 +112,10 @@ const _quiz = QuizPage(
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final enabled = Platform.environment['STORE_SHOTS'] == '1';
+
+  // The answer layout is permuted per launch, so a capture run has to pin it or
+  // every run writes different pixels for the same screen.
+  pinLaunchSeed(20261224);
 
   setUpAll(() async {
     if (enabled) await _fonts();
