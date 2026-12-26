@@ -11,6 +11,7 @@ import '../../core/billing/billing.dart';
 import '../../core/config/app_config.dart';
 import '../../core/monetization/free_tier.dart';
 import '../../core/questions.dart';
+import '../../core/session_order.dart';
 import '../../core/state/app_state.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -55,7 +56,7 @@ class _HomePageState extends ConsumerState<HomePage> {
       _showLocked();
       return;
     }
-    final shuffled = [...ids]..shuffle(Random());
+    final shuffled = sessionOrder(ids);
     final chosen = take == null ? shuffled : shuffled.take(take).toList();
     context.push('/quiz',
         extra: QuizArgs(
